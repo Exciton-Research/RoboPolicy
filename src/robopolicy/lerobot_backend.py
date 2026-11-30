@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from .artifacts import read_json, sha256, write_json
+from .finetune import check_lerobot_contract, lineage, parent_release
 
 
 def episode_split(rows, selected, fraction):
@@ -112,6 +113,9 @@ def run(request):
         raise ValueError(f"Recipe requires LeRobot {recipe['backend_version']}, found {version}")
     root = Path(request["output"])
     config = recipe["config"]
+    parent = parent_release(request)
+    if parent:
+        check_lerobot_contract(parent, request["source"], config["policy"])
     overrides = request["overrides"]
     for key in ("steps", "batch_size"):
         if overrides[key] is not None:
@@ -145,6 +149,15 @@ def run(request):
             "lerobot.scripts.lerobot_train",
             "--config_path",
             str(root / "upstream-config.json"),
+            *(
+                [
+                    f"--policy.path={parent}",
+                    f"--policy.device={config['policy']['device']}",
+                    "--policy.push_to_hub=false",
+                ]
+                if parent
+                else []
+            ),
         ],
         check=True,
         env=env,
@@ -172,6 +185,7 @@ def run(request):
             for key in ("repo_id", "revision", "license", "robot_type", "fps", "features")
         },
         "source_manifest_sha256": request["source_manifest_sha256"],
+        "initialization": lineage(request),
         "split": split,
         "files": {
             file.relative_to(checkpoint).as_posix(): sha256(file)

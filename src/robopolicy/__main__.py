@@ -71,6 +71,7 @@ def main(argv=None):
     u.add_argument("--python")
     u.add_argument("--steps", type=int)
     u.add_argument("--batch-size", type=int)
+    u.add_argument("--init-release", help="Verified downloaded release to fine-tune (new optimizer)")
     p = sub.add_parser(
         "dataset", help="Inspect/download public LeRobot datasets; no simulator required"
     )

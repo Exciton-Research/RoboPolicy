@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from .artifacts import read_json, relative_file, sha256, write_json
+from .finetune import check_robomimic_contract, lineage, parent_release
 
 
 def load_native_checkpoint(path):
@@ -139,6 +140,16 @@ def run(request):
         )
         if not train_ids or not validation_ids or set(train_ids) & set(validation_ids):
             raise ValueError("Dataset train/validation masks must be nonempty and disjoint")
+    parent = parent_release(request)
+    if parent:
+        native = load_native_checkpoint(parent / "model.safetensors")
+        check_robomimic_contract(native, env_meta, config.to_dict())
+        # Only our own verified tensor/JSON export is materialized for the native
+        # trainer. No externally supplied pickle or optimizer is restored.
+        init_path = root / "initial-weights.pth"
+        torch.save(native, init_path)
+        with config.values_unlocked():
+            config.experiment.ckpt_path = str(init_path)
     write_json(
         root / "split.json",
         {
@@ -182,6 +193,7 @@ def run(request):
         "policy_type": recipe["name"],
         "source": source,
         "source_manifest_sha256": request["source_manifest_sha256"],
+        "initialization": lineage(request),
         "scope": recipe["scope"],
     }
     write_json(root / "external-checkpoint.json", metadata)

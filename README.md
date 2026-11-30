@@ -36,6 +36,12 @@ dependency environments. The [robogogogo](https://github.com/Exciton-Research/ro
 visual workbench is an optional consumer of compatible checkpoints, alongside
 native upstream tools. Native robomimic workflows require robogogogo v0.18.0+.
 
+Fine-tune a downloaded release with the same native recipe and verified public
+dataset: add `--init-release models/my-model` to `robopolicy upstream train`.
+This loads the published weights, checks native compatibility and records parent
+hashes. It starts a new optimizer; it does not resume the original training state.
+See the [fine-tuning guide](docs/finetuning.md).
+
 Use `robopolicy release prepare` to build a portable model card, inference weights,
 checkpoint-bound results and simulation binding. `release workflow` generates
 paths after download. [Publishing and evidence organization](docs/publishing.md).

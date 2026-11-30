@@ -1,0 +1,31 @@
+{
+  "schema": "robopolicy-finetuning-validation-v1",
+  "device": "RTX A6000",
+  "scope": "Two-step native fine-tuning integration; no improved task-success claim",
+  "runs": [
+    {
+      "backend": "lerobot",
+      "steps": 2,
+      "parent_model": "act-so100-pickplace-smoke",
+      "parent_release_sha256": "13da0c633db57375fd509a87dcda9b949a0921c65e6087d8422157dc77c6db00",
+      "parent_weights_sha256": "6d848dc67779b27c7f6ce54fa2fef7915c57ce5bc6e474052c9788c3fa55c8bd",
+      "native_loading_confirmed": true,
+      "changed_tensor_count": 153,
+      "total_tensor_count": 234,
+      "fresh_optimizer": true,
+      "status": "completed"
+    },
+    {
+      "backend": "robomimic",
+      "steps": 2,
+      "parent_model": "bcrnn-robomimic-lift",
+      "parent_release_sha256": "b63ea792c8f8242839f354e5a81dacc609220443b167b8e3d022d8fe50bb59bf",
+      "parent_weights_sha256": "13c97fc5988041eaf71942ad505cb0fdc176db295ca9c05b78a2f5002b7bc07e",
+      "native_loading_confirmed": true,
+      "changed_tensor_count": 12,
+      "total_tensor_count": 12,
+      "fresh_optimizer": true,
+      "status": "completed"
+    }
+  ]
+}

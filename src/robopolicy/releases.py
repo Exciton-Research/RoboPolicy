@@ -18,9 +18,13 @@ ALLOWED_SUFFIXES = {".json", ".safetensors", ".md", ".txt", ".mp4"}
 def _portable_training_config(config):
     """Preserve native model semantics while replacing training-host locations."""
     config = json.loads(json.dumps(config))
+    config.pop("pretrained_path", None)
+    if "policy" in config:
+        config["policy"].pop("pretrained_path", None)
     if "train" in config:  # robomimic
         config["train"]["data"] = [{"path": "datasets/source.hdf5"}]
         config["train"]["output_dir"] = "outputs/training"
+        config.get("experiment", {}).pop("ckpt_path", None)
     if "dataset" in config:  # LeRobot
         config["dataset"]["root"] = None
     if "output_dir" in config:
@@ -173,6 +177,7 @@ def _prepare_lerobot(artifact, output):
             and file.name != "train_config.json"
         ):
             shutil.copy2(file, output / file.name)
+    write_json(output / "config.json", _portable_training_config(read_json(output / "config.json")))
     write_json(
         output / "training-recipe.json",
         _portable_training_config(read_json(checkpoint / "train_config.json")),
@@ -346,6 +351,9 @@ def prepare_release(artifact, output, *, evidence, model_id, version, license):
         }
         (pending / "results").mkdir()
         write_json(pending / "results/evaluation.json", report)
+        parent = source.get("initialization")
+        if parent:
+            provenance["initialization"] = parent
         write_json(pending / "provenance.json", provenance)
         write_json(pending / "workbench.json", workbench)
         (pending / "README.md").write_text(_model_card(release, provenance, report, workbench))

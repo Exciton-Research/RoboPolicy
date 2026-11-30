@@ -46,7 +46,9 @@ def verified_source(path):
     return root, source, sha256(manifest)
 
 
-def train_upstream(recipe, dataset, output, *, python=None, steps=None, batch_size=None):
+def train_upstream(
+    recipe, dataset, output, *, python=None, steps=None, batch_size=None, init_release=None
+):
     definition = load_recipe(recipe)
     if any(v is not None and (type(v) is not int or v < 1) for v in (steps, batch_size)):
         raise ValueError("Use positive integer steps and batch size")
@@ -58,6 +60,26 @@ def train_upstream(recipe, dataset, output, *, python=None, steps=None, batch_si
         raise ValueError(
             f"Recipe expects {required_repo}; make a custom recipe for another dataset"
         )
+    initialization = None
+    if init_release is not None:
+        from .releases import verify_release
+
+        release_root = Path(init_release).expanduser().resolve()
+        release = verify_release(release_root)
+        metadata = read_json(release_root / "external-checkpoint.json")
+        if (release["backend"], metadata["backend_version"]) != (
+            definition["backend"],
+            definition["backend_version"],
+        ):
+            raise ValueError("Initialization release backend/version differs from the recipe")
+        initialization = {
+            "path": str(release_root),
+            "model_id": release["model_id"],
+            "version": release["version"],
+            "release_sha256": sha256(release_root / "release.json"),
+            "weights_sha256": release["files"]["model.safetensors"]["sha256"],
+            "mode": "fine-tune weights with a new optimizer; not training-state resume",
+        }
     output = Path(output).expanduser().absolute()
     output.mkdir(parents=True, exist_ok=False)
     request = {
@@ -67,6 +89,7 @@ def train_upstream(recipe, dataset, output, *, python=None, steps=None, batch_si
         "source_manifest_sha256": source_hash,
         "output": str(output),
         "overrides": {"steps": steps, "batch_size": batch_size},
+        "initialization": initialization,
     }
     write_json(output / "request.json", request)
     command = [
@@ -83,6 +106,7 @@ def train_upstream(recipe, dataset, output, *, python=None, steps=None, batch_si
         "command": command,
         "backend": definition["backend"],
         "source_manifest_sha256": source_hash,
+        "initialization": initialization,
     }
     write_json(output / "run.json", status)
     started = time.monotonic()
