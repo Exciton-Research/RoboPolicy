@@ -38,6 +38,7 @@ def publish_release(release, repo_id, *, private=False, dry_run=False):
     except RepositoryNotFoundError:
         remote = None
     if remote is not None:
+        plan["private"] = getattr(remote, "private", private)
         names_on_hub = {item.rfilename for item in remote.siblings}
         if "release.json" in names_on_hub:
             previous = read_json(
@@ -97,6 +98,8 @@ def fetch_release(repo_id, output, *, revision="main", max_gb=2.0, cache_dir=Non
     total = 0
     for name, identity in manifest["files"].items():
         path = relative_file(output, name)
+        if any(part.startswith(".") for part in Path(name).parts):
+            raise ValueError("Remote model inventory must not include hidden cache files")
         if name != "LICENSE" and path.suffix not in ALLOWED_SUFFIXES:
             raise ValueError(
                 "Model repositories may supply data/weights, not executable runtime code"

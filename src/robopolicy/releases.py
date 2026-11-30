@@ -31,6 +31,8 @@ def _portable_training_config(config):
 
 def _check_text_files(folder):
     for file in Path(folder).rglob("*"):
+        if ".cache" in file.relative_to(folder).parts:
+            continue
         if file.is_file() and file.suffix in {".json", ".md", ".txt"}:
             if PRIVATE_PATH.search(file.read_text()):
                 raise ValueError(f"Release contains a training-host path: {file.name}")
@@ -57,6 +59,8 @@ def verify_release(folder):
         raise ValueError("Release has missing required files or an excessive inventory")
     for name, identity in release["files"].items():
         file = relative_file(folder, name)
+        if any(part.startswith(".") for part in Path(name).parts):
+            raise ValueError("Model releases must not list hidden cache or credential files")
         if name != "LICENSE" and file.suffix not in ALLOWED_SUFFIXES:
             raise ValueError("Release files must be data, weights or documentation")
         if file.stat().st_size != identity["bytes"] or sha256(file) != identity["sha256"]:

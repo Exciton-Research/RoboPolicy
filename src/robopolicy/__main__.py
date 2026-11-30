@@ -1,4 +1,4 @@
-"""Local collect → train → evaluate → export commands. Nothing uploads by default."""
+"""Local policy learning, public data, model releases and reproducible evaluation."""
 
 import argparse
 import json

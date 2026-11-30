@@ -15,7 +15,7 @@ robopolicy release prepare --artifact runs/lift-trained \
 robopolicy release verify --release runs/releases/bcrnn-robomimic-lift/0.1.0
 ```
 
-The first packager supports original robomimic and LeRobot training artifacts
+The first packager supports original robomimic BC-family and LeRobot ACT training artifacts
 and the project's Apache-2.0 weights license. Weights licensing is explicit;
 dataset/framework licenses are recorded separately. Model names must describe
 their actual capability: for example `bcrnn-robomimic-lift` and

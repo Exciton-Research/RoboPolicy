@@ -67,6 +67,9 @@ def fake_hub(bundle, monkeypatch):
         assert kwargs["revision"] == revision
         assert set(kwargs["allow_patterns"]) == {"release.json", *verify_release(bundle)["files"]}
         shutil.copytree(bundle, kwargs["local_dir"], dirs_exist_ok=True)
+        cache = kwargs["local_dir"] / ".cache/huggingface"
+        cache.mkdir(parents=True)
+        write_json(cache / "local.json", {"cache_path": "/" + "home" + "/cache-user/data"})
         calls.append("download")
 
     hub = types.ModuleType("huggingface_hub")
