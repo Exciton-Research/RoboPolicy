@@ -45,6 +45,8 @@ See the [fine-tuning guide](docs/finetuning.md).
 Use `robopolicy release prepare` to build a portable model card, inference weights,
 checkpoint-bound results and simulation binding. `release workflow` generates
 paths after download. [Publishing and evidence organization](docs/publishing.md).
+robogogogo v0.19.0+ can also inspect/download these bundles directly on its
+Models page and open a native simulation workflow without installing robopolicy.
 
 This is an early research tool. The optional **GoalBC is not a foundation VLA**. Its reference
 task is reaching above either of two colored cubes with a physical two-joint arm.

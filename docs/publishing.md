@@ -69,6 +69,21 @@ success nor general language/embodiment capability.
 
 ## Connect a downloaded or moved release to robogogogo
 
+With robogogogo v0.19.0+, open **Models → Hugging Face model releases**, inspect
+the public Hub ID/revision (or a prepared local release), add it to the library
+and download it. Supported bundles provide **Open simulation workflow** with
+the native robot/environment, Goal, verified policy, 400-step simulation and
+playback. The workbench supplies its own isolated inference runtime; it does not
+require robopolicy or a manually configured model interpreter. Unpaired ACT
+bundles remain downloadable for native use without a fabricated simulator mapping.
+
+The workbench displays the downloaded local release path. Use it with
+`upstream train --init-release` in an independent backend environment, as shown
+in the [fine-tuning guide](finetuning.md). The GUI currently accepts public Hub
+models; the CLI can also fetch models available to your authenticated account.
+
+For a standalone/native model process, the existing CLI export remains available:
+
 ```sh
 robopolicy release workflow \
   --release runs/releases/bcrnn-robomimic-lift/0.1.0 \
