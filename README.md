@@ -9,6 +9,11 @@ pipeline collects demonstrations, trains a camera/state/language behavior-clonin
 model, evaluates instruction following, and exports a workbench workflow.
 Everything runs locally; nothing uploads automatically.
 
+Public data can be used independently of robogogogo: install the `hub` extra and
+use `robopolicy dataset inspect` / `dataset download` with a Hugging Face dataset
+ID. Downloads preserve LeRobot format and record an immutable revision, license,
+file hashes and a size budget. [Public-data guide](docs/public-data.md).
+
 This is an early research tool. **GoalBC is not a foundation VLA.** Its reference
 task is reaching above either of two colored cubes with a physical two-joint arm.
 It supports two known instructions, not arbitrary language, grasping or ToolHang.

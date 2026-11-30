@@ -10,6 +10,19 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version="robopolicy 0.1.0")
     sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser(
+        "dataset", help="Inspect/download public LeRobot datasets; no simulator required"
+    )
+    ds = p.add_subparsers(dest="operation", required=True)
+    for operation in ("inspect", "download"):
+        d = ds.add_parser(operation)
+        d.add_argument("--repo-id", required=True)
+        d.add_argument("--revision")
+        d.add_argument("--cache-dir")
+        if operation == "download":
+            d.add_argument("--output", required=True)
+            d.add_argument("--max-gb", type=float, default=2.0)
+            d.add_argument("--metadata-only", action="store_true")
     p = sub.add_parser("doctor")
     p.add_argument("--json", action="store_true")
     p = sub.add_parser("experiment")
@@ -61,7 +74,13 @@ def main(argv=None):
     if sys.platform.startswith("linux"):
         os.environ.setdefault("MUJOCO_GL", "egl")
     try:
-        if command == "doctor":
+        if command == "dataset":
+            from .hub import download_dataset, inspect_dataset
+
+            operation = args.pop("operation")
+            result = inspect_dataset(**args) if operation == "inspect" else download_dataset(**args)
+            print(json.dumps(result, indent=2))
+        elif command == "doctor":
             import importlib.util
 
             import torch
