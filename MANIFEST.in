@@ -1,0 +1,6 @@
+include LICENSE NOTICE README.md CONTRIBUTING.md SECURITY.md Makefile requirements.txt
+include scripts/setup.py scripts/check_release.py
+recursive-include tests *.py
+recursive-include docs *.md *.json
+prune runs
+prune .venv

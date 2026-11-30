@@ -1,0 +1,17 @@
+.venv/
+.venv-*/
+runs/
+data/
+checkpoints/
+dist/
+build/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store

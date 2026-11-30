@@ -1,0 +1,141 @@
+{
+  "schema": "robopolicy-reference-validation-v1",
+  "date": "2026-11-30",
+  "scope": "Engineering validation of a finite two-instruction planar reaching baseline; not a foundation VLA or robotics benchmark claim.",
+  "dataset": {
+    "manifest_sha256": "37c1d00d55dd5c6a82ff43da0a647f067cb8fcb5c875faa2afb16f9b546e3054",
+    "train_layouts": 256,
+    "validation_layouts": 32,
+    "episodes": 576,
+    "transitions": 8150,
+    "teacher_success_rate": 1.0,
+    "teacher_uses_privileged_object_poses": true,
+    "learner_uses_privileged_object_poses": false
+  },
+  "recipe": {
+    "steps": 20000,
+    "batch_size": 128,
+    "optimizer": "AdamW",
+    "learning_rate": 0.0005,
+    "weight_decay": 0.0001,
+    "initial_frame_fraction": 0.25,
+    "seed_selection": "Recipe selected with validation seeds 100000\u2013100007; final seeds 200000\u2013200031 used after freeze. The same 32 held-out layouts are reused across training seeds.",
+    "evaluation_layouts": 32,
+    "step_cap": 400
+  },
+  "runtime": {
+    "python": "3.12.16",
+    "torch": "2.7.1+cu126",
+    "numpy": "2.5.4",
+    "mujoco": "3.3.7",
+    "gymnasium": "1.4.0",
+    "training_gpu": "NVIDIA RTX A6000",
+    "evaluation_device": "CPU",
+    "platform": "Linux"
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "checkpoint": "final-seed0/checkpoints/step-0020000",
+      "model_sha256": "85a5c821dac4ffe2f7ffd141c8cb28808e7b88f55afce9570c35bf63a5203ffa",
+      "contract_sha256": "d3d5de37e0918e8302633aae79ddbed9bbe493ecfe6ae7d6bf20f18ff4b53dff",
+      "training_loop_seconds": 85.25,
+      "final_validation_action_mse": 0.0025999960574236785,
+      "metrics": {
+        "goal": {
+          "trials": 64,
+          "successes": 64,
+          "success_rate": 1.0,
+          "paired_layouts": 32,
+          "paired_successes": 32,
+          "paired_success_rate": 1.0
+        },
+        "fixed-red": {
+          "trials": 64,
+          "successes": 32,
+          "success_rate": 0.5,
+          "paired_layouts": 32,
+          "paired_successes": 0,
+          "paired_success_rate": 0.0
+        },
+        "swapped": {
+          "trials": 64,
+          "successes": 0,
+          "success_rate": 0.0,
+          "paired_layouts": 32,
+          "paired_successes": 0,
+          "paired_success_rate": 0.0
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "checkpoint": "final-seed1/checkpoints/step-0020000",
+      "model_sha256": "93c8702fd0f59769bc92c38d743158ca9e715aea7aa75c39afffcfa3bcbec442",
+      "contract_sha256": "d3d5de37e0918e8302633aae79ddbed9bbe493ecfe6ae7d6bf20f18ff4b53dff",
+      "training_loop_seconds": 85.46,
+      "final_validation_action_mse": 0.006422677907076749,
+      "metrics": {
+        "goal": {
+          "trials": 64,
+          "successes": 64,
+          "success_rate": 1.0,
+          "paired_layouts": 32,
+          "paired_successes": 32,
+          "paired_success_rate": 1.0
+        },
+        "fixed-red": {
+          "trials": 64,
+          "successes": 32,
+          "success_rate": 0.5,
+          "paired_layouts": 32,
+          "paired_successes": 0,
+          "paired_success_rate": 0.0
+        },
+        "swapped": {
+          "trials": 64,
+          "successes": 0,
+          "success_rate": 0.0,
+          "paired_layouts": 32,
+          "paired_successes": 0,
+          "paired_success_rate": 0.0
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "checkpoint": "final-seed2/checkpoints/step-0020000",
+      "model_sha256": "465f05fdb766771d752bd50b78b4dc6f44943d82dfaa317c2db958784559d50c",
+      "contract_sha256": "d3d5de37e0918e8302633aae79ddbed9bbe493ecfe6ae7d6bf20f18ff4b53dff",
+      "training_loop_seconds": 67.48,
+      "final_validation_action_mse": 0.004274166849526492,
+      "metrics": {
+        "goal": {
+          "trials": 64,
+          "successes": 64,
+          "success_rate": 1.0,
+          "paired_layouts": 32,
+          "paired_successes": 32,
+          "paired_success_rate": 1.0
+        },
+        "fixed-red": {
+          "trials": 64,
+          "successes": 32,
+          "success_rate": 0.5,
+          "paired_layouts": 32,
+          "paired_successes": 0,
+          "paired_success_rate": 0.0
+        },
+        "swapped": {
+          "trials": 64,
+          "successes": 0,
+          "success_rate": 0.0,
+          "paired_layouts": 32,
+          "paired_successes": 0,
+          "paired_success_rate": 0.0
+        }
+      }
+    }
+  ],
+  "parameter_count": 89202
+}

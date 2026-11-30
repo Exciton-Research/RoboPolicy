@@ -1,0 +1,9 @@
+robopolicy
+Copyright 2026 Exciton Research contributors
+
+The project's original source code and documentation are licensed under the
+Apache License, Version 2.0. Dependencies retain their own licenses.
+
+GoalBC is a small reference behavior-cloning model with a bounded instruction
+vocabulary. A result on the supplied reaching task does not establish general
+language following, manipulation, hardware readiness or foundation-model capability.

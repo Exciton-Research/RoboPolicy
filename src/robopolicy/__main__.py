@@ -1,0 +1,119 @@
+"""Local collect → train → evaluate → export commands. Nothing uploads by default."""
+
+import argparse
+import json
+import os
+import sys
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version="robopolicy 0.1.0")
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("doctor")
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("experiment")
+    p.add_argument("--output", required=True)
+    p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    p.add_argument("--train-layouts", type=int, default=256)
+    p.add_argument("--validation-layouts", type=int, default=32)
+    p.add_argument("--layouts", type=int, default=32)
+    p.add_argument("--steps", type=int, default=20000)
+    p.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
+    p = sub.add_parser("collect")
+    p.add_argument("--output", required=True)
+    p.add_argument("--train-layouts", type=int, default=256)
+    p.add_argument("--validation-layouts", type=int, default=32)
+    p.add_argument("--size", type=int, default=64)
+    p = sub.add_parser("train")
+    p.add_argument("--dataset", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--steps", type=int, default=20000)
+    p.add_argument("--batch-size", type=int, default=128)
+    p.add_argument("--learning-rate", type=float, default=0.0005)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
+    p.add_argument("--checkpoint-every", type=int, default=500)
+    p.add_argument("--resume")
+    p = sub.add_parser("evaluate")
+    p.add_argument("--checkpoint", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--layouts", type=int, default=32)
+    p.add_argument("--seed-start", type=int, default=200000)
+    p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    p.add_argument(
+        "--modes",
+        nargs="+",
+        choices=["goal", "fixed-red", "swapped"],
+        default=["goal", "fixed-red", "swapped"],
+    )
+    p.add_argument("--allow-seen-seeds", action="store_true")
+    p = sub.add_parser("serve")
+    p.add_argument("--checkpoint", required=True)
+    p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    p = sub.add_parser("export-workflow")
+    p.add_argument("--checkpoint", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--color", choices=["red", "blue"], default="red")
+    p.add_argument("--python")
+    args = vars(parser.parse_args(argv))
+    command = args.pop("command")
+    if sys.platform.startswith("linux"):
+        os.environ.setdefault("MUJOCO_GL", "egl")
+    try:
+        if command == "doctor":
+            import importlib.util
+
+            import torch
+
+            report = {
+                "robopolicy": "0.1.0",
+                "torch": str(torch.__version__),
+                "cuda_available": torch.cuda.is_available(),
+                "simulation_installed": all(
+                    importlib.util.find_spec(name) is not None
+                    for name in ("robogogogo", "mujoco", "gymnasium")
+                ),
+                "scope": "Package availability only. Collect a small dataset to check actual rendering/physics.",
+            }
+            print(
+                json.dumps(report, indent=2)
+                if args["json"]
+                else "\n".join(f"{k}: {v}" for k, v in report.items())
+            )
+        elif command == "experiment":
+            from .experiment import experiment
+
+            experiment(**args)
+        elif command == "collect":
+            from .benchmark import collect
+
+            result = collect(**args)
+            print(
+                f"[collect] Complete: {len(result['episodes'])} episodes; teacher success {result['teacher_success_rate']:.3f}"
+            )
+        elif command == "train":
+            from .train import train
+
+            print(train(**args))
+        elif command == "evaluate":
+            from .evaluate import evaluate
+
+            evaluate(**args)
+        elif command == "serve":
+            from .bridge import serve
+
+            serve(**args)
+        elif command == "export-workflow":
+            from .bridge import export_workflow
+
+            export_workflow(**args)
+            print(f"Workflow written to {args['output']}")
+    except (ValueError, OSError, RuntimeError, ImportError) as error:
+        print(f"robopolicy: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

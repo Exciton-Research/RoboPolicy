@@ -1,0 +1,47 @@
+.DEFAULT_GOAL := help
+PYTHON ?= python3
+VENV_PYTHON ?= .venv/bin/python
+TORCH ?= cpu
+RUN ?= runs/color-reach-v1
+TRAIN_LAYOUTS ?= 256
+VALIDATION_LAYOUTS ?= 32
+STEPS ?= 20000
+LAYOUTS ?= 32
+DEVICE ?= auto
+CHECKPOINT ?= $(RUN)/train/checkpoints/step-$(shell printf '%07d' $(STEPS))
+SETUP_ARGS ?=
+
+.PHONY: help setup doctor collect train evaluate workflow experiment test lint build
+help:
+	@echo 'robopolicy: local robot policy learning'
+	@echo 'make setup                  Create local .venv (Python 3.11–3.13, CPU)'
+	@echo 'make setup TORCH=cu126       Install CUDA PyTorch on Linux x86_64'
+	@echo 'make doctor                 Report available runtime'
+	@echo 'make collect                Record paired RGB/state/instruction demonstrations'
+	@echo 'make train                  Train GoalBC; DEVICE=auto/cpu/cuda'
+	@echo 'make evaluate               Fresh held-out layouts + instruction controls'
+	@echo 'make workflow               Export a robogogogo workflow for CHECKPOINT=...'
+	@echo 'make experiment             Collect/train/evaluate 3 seeds in a fresh RUN directory'
+	@echo 'make test lint build        Development checks (setup with SETUP_ARGS=--dev)'
+	@echo 'RUN=... chooses an experiment directory; existing runs are never overwritten.'
+setup:
+	$(PYTHON) scripts/setup.py --torch $(TORCH) $(SETUP_ARGS)
+doctor:
+	$(VENV_PYTHON) -m robopolicy doctor
+collect:
+	$(VENV_PYTHON) -m robopolicy collect --output $(RUN)/data --train-layouts $(TRAIN_LAYOUTS) --validation-layouts $(VALIDATION_LAYOUTS)
+train:
+	$(VENV_PYTHON) -m robopolicy train --dataset $(RUN)/data --output $(RUN)/train --steps $(STEPS) --device $(DEVICE)
+evaluate:
+	$(VENV_PYTHON) -m robopolicy evaluate --checkpoint $(CHECKPOINT) --output $(RUN)/evaluation --layouts $(LAYOUTS)
+workflow:
+	$(VENV_PYTHON) -m robopolicy export-workflow --checkpoint $(CHECKPOINT) --output $(RUN)/workflow.json
+experiment:
+	$(VENV_PYTHON) -m robopolicy experiment --output $(RUN) --train-layouts $(TRAIN_LAYOUTS) --validation-layouts $(VALIDATION_LAYOUTS) --layouts $(LAYOUTS) --steps $(STEPS) --device $(DEVICE)
+test:
+	$(VENV_PYTHON) -m pytest -q
+lint:
+	$(VENV_PYTHON) -m ruff check src tests scripts
+	$(VENV_PYTHON) -m ruff format --check src tests scripts
+build:
+	$(VENV_PYTHON) -m build
