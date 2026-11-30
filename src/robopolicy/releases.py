@@ -41,6 +41,10 @@ def verify_release(folder):
     release = read_json(folder / "release.json")
     if release.get("schema") != SCHEMA or not isinstance(release.get("files"), dict):
         raise ValueError("Unsupported model release")
+    if not re.fullmatch(
+        r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}", release.get("model_id", "")
+    ) or not re.fullmatch(r"\d+\.\d+\.\d+", release.get("version", "")):
+        raise ValueError("Invalid model release identity")
     required = {
         "README.md",
         "LICENSE",
@@ -77,6 +81,8 @@ def _prepare_robomimic(artifact, output):
 
     root, metadata, checkpoint, definition = verified_checkpoint(artifact)
     native = load_native_checkpoint(checkpoint)
+    if native.get("algo_name") != "bc" or "nets" not in native.get("model", {}):
+        raise ValueError("The first inference exporter supports robomimic BC variants")
     config = _portable_training_config(json.loads(native["config"]))
     allowed = (
         "algo_name",
@@ -148,6 +154,10 @@ def _prepare_robomimic(artifact, output):
 def _prepare_lerobot(artifact, output):
     root = Path(artifact).resolve()
     metadata = read_json(root / "external-checkpoint.json")
+    if metadata.get("policy_type") != "act":
+        raise ValueError(
+            "The first LeRobot release recipe supports ACT; other policy families need an explicit export adapter"
+        )
     checkpoint = relative_file(root, metadata["checkpoint"])
     for name, expected in metadata["files"].items():
         if sha256(relative_file(checkpoint, name)) != expected:
@@ -207,16 +217,16 @@ def _model_card(release, provenance, evidence, workbench):
         "library_name: " + provenance["backend"],
         "pipeline_tag: robotics",
         "tags: [robotics, imitation-learning, robopolicy]",
-        "datasets:",
-        "- " + str(dataset),
     ]
+    if dataset:
+        header += ["datasets:", "- " + str(dataset)]
     summary = "Offline prediction objective only. Physical success is unknown."
     if evidence["evidence_kind"] == "simulation":
         metrics = evidence["metrics"]
         summary = f"{metrics['successes']}/{metrics['trials']} successful simulated native-task trials; {evidence['protocol']['step_cap']}-step cap."
         if metrics["unknown_outcomes"]:
             summary += f" {metrics['unknown_outcomes']} outcomes are unknown; no Hub success-rate widget is emitted."
-        else:
+        elif dataset:
             header += [
                 "model-index:",
                 "- name: " + json.dumps(release["model_id"]),
@@ -233,6 +243,23 @@ def _model_card(release, provenance, evidence, workbench):
                 "      value: " + str(100 * metrics["known_outcome_success_rate"]),
             ]
     header += ["---", ""]
+    connect = "robopolicy release workflow --release . --output ../workflow.json"
+    native_usage = ""
+    if workbench["status"] != "supported":
+        connect = "# No verified simulator binding; use native LeRobot inference below."
+        native_usage = """```python
+from lerobot.configs.policies import PreTrainedConfig
+from lerobot.policies.factory import get_policy_class, make_pre_post_processors
+
+config = PreTrainedConfig.from_pretrained(".")
+config.device = "cpu"
+policy = get_policy_class(config.type).from_pretrained(".", config=config).eval()
+preprocess, postprocess = make_pre_post_processors(
+    config, pretrained_path=".",
+    preprocessor_overrides={"device_processor": {"device": "cpu"}},
+)
+```
+"""
     return (
         "\n".join(header)
         + f"""# {release["model_id"]} — {release["version"]}
@@ -257,10 +284,12 @@ Install robopolicy with this model's backend profile, then verify and connect:
 
 ```sh
 robopolicy release verify --release .
-robopolicy release workflow --release . --output ../workflow.json
+{connect}
 ```
 
 Workbench status: **{workbench["status"]}**. {workbench.get("reason", "The workflow is generated locally so paths remain valid after download. Use --evaluation to reproduce all recorded seeds.")}
+
+{native_usage}
 
 Native LeRobot weights/processors remain directly loadable by LeRobot. The robomimic inference export uses safetensors plus JSON; optimizer state is omitted. No repository-supplied Python code is executed. Runtime versions and controller/observation semantics must match.
 

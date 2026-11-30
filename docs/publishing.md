@@ -89,3 +89,72 @@ Hugging Face supports model-card license/dataset metadata and structured metrics
 [model cards](https://huggingface.co/docs/hub/model-cards). Publication requires
 an authenticated account with permission to the target namespace:
 [upload guide](https://huggingface.co/docs/huggingface_hub/guides/upload).
+
+## Publish and consume a version
+
+Use a Hub-enabled environment and your actual account/organization namespace.
+The examples below use `YOUR_ORG` as a placeholder; creating a GitHub organization
+does not establish a Hugging Face organization or upload credentials.
+
+```sh
+hf auth login
+robopolicy release publish --release runs/releases/bcrnn-robomimic-lift/0.1.0 \
+  --repo-id YOUR_ORG/robopolicy-bcrnn-robomimic-lift --dry-run
+robopolicy release publish --release runs/releases/bcrnn-robomimic-lift/0.1.0 \
+  --repo-id YOUR_ORG/robopolicy-bcrnn-robomimic-lift
+```
+
+Dry-run verifies the bundle and prints the exact file list/byte count without
+authentication, creating a repository or uploading anything. Real publication
+uses the logged-in account, uploads only manifest-listed files and creates a
+version tag on the resulting commit. Existing version tags cannot be overwritten.
+One repository contains one model family. `--private` applies when creating a
+repository; existing repository visibility remains managed on the Hub.
+
+Publication/download receipts are stored beside the immutable bundle. If file
+upload succeeds but tag creation fails, the receipt retains the uploaded commit
+and reports the incomplete stage. The catalog does not call that a completed
+version release. Tokens are never serialized in artifacts or receipts.
+
+```sh
+robopolicy release fetch --repo-id YOUR_ORG/robopolicy-bcrnn-robomimic-lift \
+  --revision COMMIT_SHA --output models/bcrnn-lift --max-gb 1
+robopolicy release workflow --release models/bcrnn-lift \
+  --output runs/lift-workflow.json --evaluation
+```
+
+Fetch resolves a branch/tag to a commit before downloading, checks the inventory
+against Hub file sizes and the byte budget, and verifies every file hash. Python,
+shell scripts and pickle checkpoints are not accepted in release downloads.
+The runtime code comes from the installed, versioned backend profile.
+
+## Organize results
+
+```sh
+robopolicy results --root runs/releases --output runs/results/index
+```
+
+This generates `index.json` for tools and `index.md` for review. Each row retains
+its model hash, source checkpoint, protocol and evidence scope. It distinguishes
+prepared local bundles from published revisions, and does not rank unrelated
+tasks by an apparent shared accuracy metric.
+
+Recommended workspace structure:
+
+```text
+runs/datasets/                    # Native downloaded data and source manifests
+runs/training/<experiment>/       # Native configs, checkpoints and logs
+runs/evaluations/<protocol>/<id>/  # Fresh-reset trials and recordings
+runs/releases/<model>/<version>/  # Immutable, upload-ready inference bundles
+runs/results/                     # Regenerable catalog, publication plans
+```
+
+Existing experiment directories remain intact; the catalog provides an organized
+view without moving the source evidence. Start with Lift as the first simulation
+baseline release. Label the short ACT checkpoint as a tutorial/development model
+with offline evidence only. A model release is not a new research result by itself.
+
+Recorded integration: the safetensors Lift release reproduced all 20 native
+trial outcomes **and step counts** through robogogogo: 19 successes, one failure.
+See [the integration record](model-release-validation.json). The same 20 seeds
+were replayed to verify interfaces; this is not 40 independent evaluations.

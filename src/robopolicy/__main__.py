@@ -30,6 +30,20 @@ def main(argv=None):
     p.add_argument("--output", required=True)
     p.add_argument("--python")
     p.add_argument("--evaluation", action="store_true")
+    p = rel.add_parser("publish")
+    p.add_argument("--release", required=True)
+    p.add_argument("--repo-id", required=True)
+    p.add_argument("--private", action="store_true")
+    p.add_argument("--dry-run", action="store_true")
+    p = rel.add_parser("fetch")
+    p.add_argument("--repo-id", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--revision", default="main")
+    p.add_argument("--max-gb", type=float, default=2.0)
+    p.add_argument("--cache-dir")
+    p = sub.add_parser("results", help="Build a scoped model/evidence catalog")
+    p.add_argument("--root", required=True)
+    p.add_argument("--output", required=True)
     p = sub.add_parser("upstream", help="Train using an established external framework")
     up = p.add_subparsers(dest="operation", required=True)
     up.add_parser("recipes")
@@ -129,16 +143,24 @@ def main(argv=None):
         os.environ.setdefault("MUJOCO_GL", "egl")
     try:
         if command == "release":
+            from .release_hub import fetch_release, publish_release
             from .releases import prepare_release, release_workflow, verify_release
 
             operation = args.pop("operation")
             if operation == "verify":
                 result = verify_release(args["release"])
             else:
-                result = {"prepare": prepare_release, "workflow": release_workflow}[operation](
-                    **args
-                )
+                result = {
+                    "prepare": prepare_release,
+                    "workflow": release_workflow,
+                    "publish": publish_release,
+                    "fetch": fetch_release,
+                }[operation](**args)
             print(json.dumps(result, indent=2))
+        elif command == "results":
+            from .catalog import catalog_results
+
+            print(json.dumps(catalog_results(**args), indent=2))
         elif command == "upstream":
             from .upstream import evaluate_upstream, recipes, train_upstream
 

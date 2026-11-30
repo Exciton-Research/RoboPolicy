@@ -1,0 +1,129 @@
+{
+  "schema": "robopolicy-release-integration-v1",
+  "source_checkpoint_sha256": "78a06e926ef49f0c687e19d6db9ba3ed182781e2ca001de1537783835010261b",
+  "release_manifest_sha256": "b63ea792c8f8242839f354e5a81dacc609220443b167b8e3d022d8fe50bb59bf",
+  "step_cap": 400,
+  "trials": [
+    {
+      "seed": 200000,
+      "steps": 45,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200001,
+      "steps": 400,
+      "success": false,
+      "matches_native": true
+    },
+    {
+      "seed": 200002,
+      "steps": 50,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200003,
+      "steps": 45,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200004,
+      "steps": 45,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200005,
+      "steps": 47,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200006,
+      "steps": 44,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200007,
+      "steps": 40,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200008,
+      "steps": 42,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200009,
+      "steps": 43,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200010,
+      "steps": 50,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200011,
+      "steps": 46,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200012,
+      "steps": 42,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200013,
+      "steps": 41,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200014,
+      "steps": 52,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200015,
+      "steps": 46,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200016,
+      "steps": 45,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200017,
+      "steps": 47,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200018,
+      "steps": 43,
+      "success": true,
+      "matches_native": true
+    },
+    {
+      "seed": 200019,
+      "steps": 43,
+      "success": true,
+      "matches_native": true
+    }
+  ],
+  "scope": "Same frozen 20 reset seeds through two interfaces, not additional independent trials."
+}
