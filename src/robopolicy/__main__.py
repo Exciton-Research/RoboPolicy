@@ -10,10 +10,27 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version="robopolicy 0.1.0")
     sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("upstream", help="Train using an established external framework")
+    up = p.add_subparsers(dest="operation", required=True)
+    up.add_parser("recipes")
+    u = up.add_parser("train")
+    u.add_argument("--recipe", required=True)
+    u.add_argument("--dataset", required=True)
+    u.add_argument("--output", required=True)
+    u.add_argument("--python")
+    u.add_argument("--steps", type=int)
+    u.add_argument("--batch-size", type=int)
     p = sub.add_parser(
         "dataset", help="Inspect/download public LeRobot datasets; no simulator required"
     )
     ds = p.add_subparsers(dest="operation", required=True)
+    d = ds.add_parser("download-file", help="Download a public native robomimic HDF5 dataset")
+    d.add_argument("--repo-id", required=True)
+    d.add_argument("--filename", required=True)
+    d.add_argument("--output", required=True)
+    d.add_argument("--revision")
+    d.add_argument("--cache-dir")
+    d.add_argument("--max-gb", type=float, default=2.0)
     for operation in ("inspect", "download"):
         d = ds.add_parser(operation)
         d.add_argument("--repo-id", required=True)
@@ -74,11 +91,22 @@ def main(argv=None):
     if sys.platform.startswith("linux"):
         os.environ.setdefault("MUJOCO_GL", "egl")
     try:
-        if command == "dataset":
-            from .hub import download_dataset, inspect_dataset
+        if command == "upstream":
+            from .upstream import recipes, train_upstream
 
             operation = args.pop("operation")
-            result = inspect_dataset(**args) if operation == "inspect" else download_dataset(**args)
+            result = recipes() if operation == "recipes" else train_upstream(**args)
+            print(json.dumps(result, indent=2))
+        elif command == "dataset":
+            from .hub import download_dataset, download_file, inspect_dataset
+
+            operation = args.pop("operation")
+            function = {
+                "inspect": inspect_dataset,
+                "download": download_dataset,
+                "download-file": download_file,
+            }[operation]
+            result = function(**args)
             print(json.dumps(result, indent=2))
         elif command == "doctor":
             import importlib.util

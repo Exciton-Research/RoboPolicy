@@ -100,3 +100,52 @@ def download_dataset(
     report["complete"] = True
     write_json(output / "dataset-source.json", report)
     return report
+
+
+def download_file(repo_id, filename, output, *, revision=None, cache_dir=None, max_gb=2.0):
+    """Preserve a public robomimic HDF5 file and its source/license/checksum."""
+    from huggingface_hub import HfApi, hf_hub_download
+    from huggingface_hub.utils import validate_repo_id
+
+    validate_repo_id(repo_id)
+    output = Path(output)
+    if output.exists():
+        raise ValueError("Dataset downloads are immutable; choose a fresh output directory")
+    if not math.isfinite(max_gb) or max_gb <= 0 or not filename.endswith((".hdf5", ".h5")):
+        raise ValueError("Choose a native HDF5 file and a positive download budget")
+    info = HfApi().dataset_info(repo_id, revision=revision, files_metadata=True)
+    entry = next((f for f in info.siblings if f.rfilename == filename), None)
+    if entry is None or entry.size is None:
+        raise ValueError("File is absent or its download size is unknown")
+    if entry.size > max_gb * 1e9:
+        raise ValueError("File exceeds the download budget")
+    output.mkdir(parents=True)
+    report = {
+        "schema": "robopolicy-dataset-source-v1",
+        "format": "robomimic",
+        "complete": False,
+        "metadata_only": False,
+        "repo_id": repo_id,
+        "revision": info.sha,
+        "license": (info.card_data or {}).get("license"),
+        "filename": filename,
+        "selected_bytes": entry.size,
+    }
+    write_json(output / "dataset-source.json", report)
+    file = Path(
+        hf_hub_download(
+            repo_id,
+            filename,
+            repo_type="dataset",
+            revision=info.sha,
+            cache_dir=cache_dir,
+            local_dir=output / "data",
+        )
+    )
+    digest = sha256(file)
+    expected = getattr(getattr(entry, "lfs", None), "sha256", None)
+    if expected and digest != expected:
+        raise ValueError("Dataset checksum differs from upstream metadata")
+    report.update(complete=True, downloaded_files={filename: digest})
+    write_json(output / "dataset-source.json", report)
+    return report

@@ -14,6 +14,11 @@ use `robopolicy dataset inspect` / `dataset download` with a Hugging Face datase
 ID. Downloads preserve LeRobot format and record an immutable revision, license,
 file hashes and a size budget. [Public-data guide](docs/public-data.md).
 
+`make setup-lerobot` creates an independent environment for upstream training.
+`make dataset-download` and `make train-upstream` train native LeRobot ACT on
+public SO-100 demonstrations with held-out episodes and training-only numeric
+normalization. The resulting checkpoint works with upstream LeRobot tools.
+
 This is an early research tool. **GoalBC is not a foundation VLA.** Its reference
 task is reaching above either of two colored cubes with a physical two-joint arm.
 It supports two known instructions, not arbitrary language, grasping or ToolHang.

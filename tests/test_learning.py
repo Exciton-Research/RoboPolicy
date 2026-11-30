@@ -7,6 +7,9 @@ import pytest
 import torch
 from safetensors.torch import load_file
 
+pytest.importorskip("robogogogo")
+pytest.importorskip("mujoco")
+
 from robopolicy.artifacts import read_json, relative_file, verify_artifact, write_json
 from robopolicy.benchmark import (
     GOALS,

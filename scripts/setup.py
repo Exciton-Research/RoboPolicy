@@ -13,17 +13,25 @@ def main():
     parser.add_argument("--torch", choices=["cpu", "cu126"], default="cpu")
     parser.add_argument("--sim-source", type=Path, help="Use a local robogogogo checkout")
     parser.add_argument("--dev", action="store_true")
+    parser.add_argument("--profile", choices=["sim", "lerobot"], default="sim")
     args = parser.parse_args()
     if not (3, 11) <= sys.version_info[:2] < (3, 14):
         parser.error("Use Python 3.11, 3.12 or 3.13")
     if args.torch == "cu126" and (sys.platform != "linux" or platform.machine() != "x86_64"):
         parser.error("This CUDA installer supports Linux x86_64; use CPU on other platforms")
     root = Path(__file__).resolve().parents[1]
-    environment = root / ".venv"
+    if args.profile == "lerobot" and args.sim_source:
+        parser.error("--sim-source applies to the sim profile")
+    environment = root / (".venv-lerobot" if args.profile == "lerobot" else ".venv")
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     cache = root / "runs/setup"
     (cache / "tmp").mkdir(parents=True, exist_ok=True)
-    env = {**os.environ, "TMPDIR": str(cache / "tmp"), "PIP_CACHE_DIR": str(cache / "pip-cache")}
+    env = {
+        **os.environ,
+        "TMPDIR": str(cache / "tmp"),
+        "PIP_CACHE_DIR": str(cache / "pip-cache"),
+        "PATH": str(python.parent) + os.pathsep + os.environ.get("PATH", ""),
+    }
 
     def run(*command):
         subprocess.run([str(value) for value in command], env=env, check=True)
@@ -40,9 +48,15 @@ def main():
     if sys.platform != "darwin":
         torch_args = ["--index-url", f"https://download.pytorch.org/whl/{args.torch}"]
     torch_version = "2.7.1" if sys.platform == "darwin" else f"2.7.1+{args.torch}"
-    run(python, "-m", "pip", "install", f"torch=={torch_version}", *torch_args)
+    packages = [f"torch=={torch_version}"]
+    if args.profile == "lerobot":
+        vision_version = "0.22.1" if sys.platform == "darwin" else f"0.22.1+{args.torch}"
+        packages.append(f"torchvision=={vision_version}")
+    run(python, "-m", "pip", "install", *packages, *torch_args)
     package = str(root) + ("[dev]" if args.dev else "")
-    if args.sim_source:
+    if args.profile == "lerobot":
+        package = str(root) + ("[hub,lerobot,dev]" if args.dev else "[hub,lerobot]")
+    elif args.sim_source:
         source = args.sim_source.expanduser().resolve()
         if not (source / "pyproject.toml").is_file():
             parser.error("--sim-source must be a robogogogo source checkout")
@@ -51,7 +65,7 @@ def main():
         package = str(root) + ("[sim,dev]" if args.dev else "[sim]")
     run(python, "-m", "pip", "install", "-e", package)
     run(python, "-m", "robopolicy", "doctor")
-    print("[setup] Ready. Run make collect, make train, then make evaluate.", flush=True)
+    print(f"[setup] Ready: {python}. Run {python} -m robopolicy --help", flush=True)
 
 
 if __name__ == "__main__":

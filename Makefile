@@ -10,12 +10,19 @@ LAYOUTS ?= 32
 DEVICE ?= auto
 CHECKPOINT ?= $(RUN)/train/checkpoints/step-$(shell printf '%07d' $(STEPS))
 SETUP_ARGS ?=
+UPSTREAM_PYTHON ?= .venv-lerobot/bin/python
+DATASET ?= runs/so100
+UPSTREAM_RUN ?= runs/act-so100
+RECIPE ?= act-so100
 
-.PHONY: help setup doctor collect train evaluate workflow experiment test lint build
+.PHONY: help setup setup-lerobot dataset-inspect dataset-download train-upstream doctor collect train evaluate workflow experiment test lint build
 help:
 	@echo 'robopolicy: local robot policy learning'
 	@echo 'make setup                  Create local .venv (Python 3.11–3.13, CPU)'
 	@echo 'make setup TORCH=cu126       Install CUDA PyTorch on Linux x86_64'
+	@echo 'make setup-lerobot TORCH=cu126  Independent upstream training environment'
+	@echo 'make dataset-inspect dataset-download  Public SO-100 data; DATASET=...'
+	@echo 'make train-upstream          Native ACT training; UPSTREAM_RUN=... RECIPE=...'
 	@echo 'make doctor                 Report available runtime'
 	@echo 'make collect                Record paired RGB/state/instruction demonstrations'
 	@echo 'make train                  Train GoalBC; DEVICE=auto/cpu/cuda'
@@ -26,6 +33,14 @@ help:
 	@echo 'RUN=... chooses an experiment directory; existing runs are never overwritten.'
 setup:
 	$(PYTHON) scripts/setup.py --torch $(TORCH) $(SETUP_ARGS)
+setup-lerobot:
+	$(PYTHON) scripts/setup.py --torch $(TORCH) --profile lerobot $(SETUP_ARGS)
+dataset-inspect:
+	$(UPSTREAM_PYTHON) -m robopolicy dataset inspect --repo-id lerobot/svla_so100_pickplace
+dataset-download:
+	$(UPSTREAM_PYTHON) -m robopolicy dataset download --repo-id lerobot/svla_so100_pickplace --output $(DATASET) --max-gb 2
+train-upstream:
+	$(UPSTREAM_PYTHON) -m robopolicy upstream train --recipe $(RECIPE) --dataset $(DATASET) --output $(UPSTREAM_RUN)
 doctor:
 	$(VENV_PYTHON) -m robopolicy doctor
 collect:

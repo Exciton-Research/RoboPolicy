@@ -1,0 +1,17 @@
+{
+  "schema": "robopolicy-upstream-recipe-v1",
+  "name": "ACT on public SO-100 pick-and-place demonstrations",
+  "backend": "lerobot",
+  "backend_version": "0.7.0",
+  "dataset_repo": "lerobot/svla_so100_pickplace",
+  "scope": "Offline real-robot data training. ACT does not interpret language. No simulated SO-100 deployment is claimed.",
+  "config": {
+    "dataset": {"video_backend": "pyav", "eval_split": 0.2},
+    "policy": {"type": "act", "device": "cuda", "push_to_hub": false,
+               "pretrained_backbone_weights": null, "chunk_size": 20, "n_action_steps": 20},
+    "steps": 1000, "batch_size": 8, "seed": 0, "num_workers": 0,
+    "persistent_workers": false, "eval_steps": 200, "max_eval_samples": 64,
+    "save_freq": 500, "log_freq": 50, "env_eval_freq": 0,
+    "trackio": {"enable": false}
+  }
+}

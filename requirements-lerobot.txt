@@ -1,0 +1,2 @@
+# Independent public-data training. Install PyTorch CPU/CUDA as appropriate first.
+-e .[hub,lerobot]
