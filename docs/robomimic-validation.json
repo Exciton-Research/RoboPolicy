@@ -1,0 +1,217 @@
+{
+  "schema": "robopolicy-native-evaluation-v1",
+  "backend": "robomimic",
+  "checkpoint_sha256": "78a06e926ef49f0c687e19d6db9ba3ed182781e2ca001de1537783835010261b",
+  "step_cap": 400,
+  "successes": 19,
+  "trials": [
+    {
+      "seed": 200000,
+      "steps": 45,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "d5608cf748f5f92896cbe8256b5c89990bc9f7de97eca830110b37c656dacba9"
+    },
+    {
+      "seed": 200001,
+      "steps": 400,
+      "success": false,
+      "return": 0.0,
+      "initial_state_sha256": "b81e0188a8b6a8fd75404dfbff99366eba88aba17da3a86cae379df10a8fcb2d"
+    },
+    {
+      "seed": 200002,
+      "steps": 50,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "e464004cf5b88d02cffb2fc6cc0482aad3444e8de97566d774062fe1b2e624b7"
+    },
+    {
+      "seed": 200003,
+      "steps": 45,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "f46de6b804e29814da814f080e651b0ae6fc7021a69efab1fef4be7f0d7f1f89"
+    },
+    {
+      "seed": 200004,
+      "steps": 45,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "dcc6dab2be59465a9550d2f37587671e54922b05bb486e50a324bf18a5d8c5bf"
+    },
+    {
+      "seed": 200005,
+      "steps": 47,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "7ab85854388d689a636e3a680206192720c899f65cbc40294eced2efcefcbc1f"
+    },
+    {
+      "seed": 200006,
+      "steps": 44,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "947690ee7a62402231d9d028ff7a0d312975d99588819f73c119ef2056760d0c"
+    },
+    {
+      "seed": 200007,
+      "steps": 40,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "e414f68cb195eb1e402446b625feeee0e7fab0e710c78d3bee41e0c51069cb5c"
+    },
+    {
+      "seed": 200008,
+      "steps": 42,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "61ac58c0dfcc7a932c63d1b1a98de4de0666fc70fd546062a4f9a7b5777eb850"
+    },
+    {
+      "seed": 200009,
+      "steps": 43,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "caeed686b2ca4ac7c2eabd12ef1ab0575eb9deaf39803005d60f1d558219f904"
+    },
+    {
+      "seed": 200010,
+      "steps": 50,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "ef09f7c19320dde6b5535163a1d2fb483dd97aca0bb36e0b5d79c2755ffb404b"
+    },
+    {
+      "seed": 200011,
+      "steps": 46,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "de1243d4dfb8fd45929c79d3e83bf9e2509252290a488d51cb7063828bf0df16"
+    },
+    {
+      "seed": 200012,
+      "steps": 42,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "7aa83176ebe8eaab5f4448af06b9b6c03471e44a4bcc79154836f5c3cb52b214"
+    },
+    {
+      "seed": 200013,
+      "steps": 41,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "36d26ad07d3b9a553217936b27a063eabec3a84e07b99bc651a489e5d3a5c384"
+    },
+    {
+      "seed": 200014,
+      "steps": 52,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "a6d6eadcc2ee4d8460bb1389e835689a951c5b15a09b9d636f00ae37383f6131"
+    },
+    {
+      "seed": 200015,
+      "steps": 46,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "bff960b52fa510ed45fd1f3a5a856841d7b2cffdfb428fee02bd29582e712916"
+    },
+    {
+      "seed": 200016,
+      "steps": 45,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "4d57b4d65287f74c33480b344f075bd5d59b13bc5433f1e243ef824471ee7e9f"
+    },
+    {
+      "seed": 200017,
+      "steps": 47,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "6ea35cb2511a058c5e1ea434a707c8fa3a388b5a290b72595f7acb4ce7f0ef22"
+    },
+    {
+      "seed": 200018,
+      "steps": 43,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "6b1527b0849d7cdbc136078d27b517b2b488872ee2e5b347423192698d501dba"
+    },
+    {
+      "seed": 200019,
+      "steps": 43,
+      "success": true,
+      "return": 1.0,
+      "initial_state_sha256": "713a50680bab172afa3553a71deb666a584b87671b2ade293d12a8926d1f9748"
+    }
+  ],
+  "success_rate": 0.95,
+  "scope": "State-based manipulation baseline with privileged simulator object observations. No language conditioning.",
+  "runtime_versions": {
+    "robomimic": "0.5.0",
+    "robosuite": "1.5.1",
+    "mujoco": "3.3.7"
+  },
+  "date": "2026-11-30",
+  "source_dataset": {
+    "schema": "robopolicy-dataset-source-v1",
+    "format": "robomimic",
+    "complete": true,
+    "metadata_only": false,
+    "repo_id": "amandlek/robomimic",
+    "revision": "74fa018461f479cd9fd15b924a16103012096203",
+    "license": "mit",
+    "filename": "v1.5/lift/ph/low_dim_v15.hdf5",
+    "selected_bytes": 21084088,
+    "downloaded_files": {
+      "v1.5/lift/ph/low_dim_v15.hdf5": "2067777cb8b532e9263dd09fd6448c41cc31224bb27be4a3b734010ae13eb540"
+    }
+  },
+  "training": {
+    "algorithm": "BC-RNN deterministic action head",
+    "steps": 30000,
+    "batch_size": 100,
+    "sequence_length": 10,
+    "training_episodes": 180,
+    "validation_episodes": 20,
+    "seed": 0,
+    "gpu": "NVIDIA RTX A6000"
+  },
+  "recipe_selection": {
+    "short_gmm_5000_steps_physical_validation": "0/5",
+    "deterministic_30000_steps_physical_validation": "5/5",
+    "validation_seeds": [
+      100000,
+      100001,
+      100002,
+      100003,
+      100004
+    ],
+    "frozen_before_final_evaluation": true
+  },
+  "bridge": {
+    "native_and_process_actions_match_atol": 1e-06,
+    "changed_controller_rejected": true,
+    "imported_native_checkpoint_without_retraining": true,
+    "workflow_seeds": [
+      200000,
+      200001
+    ],
+    "workflow_success": [
+      true,
+      false
+    ],
+    "workflow_steps": [
+      45,
+      400
+    ]
+  },
+  "packages": {
+    "torch": "2.7.1+cu126",
+    "numpy": "2.5.4",
+    "robomimic": "0.5.0",
+    "robosuite": "1.5.1",
+    "mujoco": "3.3.7"
+  }
+}

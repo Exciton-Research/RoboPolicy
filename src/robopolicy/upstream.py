@@ -26,7 +26,7 @@ def load_recipe(name):
     recipe = read_json(name) if Path(name).is_file() else recipes().get(name)
     if not isinstance(recipe, dict) or recipe.get("schema") != "robopolicy-upstream-recipe-v1":
         raise ValueError("Choose a built-in recipe or a robopolicy-upstream-recipe-v1 JSON file")
-    if recipe.get("backend") not in {"lerobot"}:
+    if recipe.get("backend") not in {"lerobot", "robomimic"}:
         raise ValueError("Unsupported upstream training backend")
     return recipe
 
@@ -37,8 +37,8 @@ def verified_source(path):
     source = read_json(manifest)
     if source.get("complete") is not True or source.get("metadata_only") is not False:
         raise ValueError("Training requires a completed data download, not metadata only")
-    if source.get("format") != "lerobot" or not source.get("downloaded_files"):
-        raise ValueError("Expected a verified LeRobot source from dataset download")
+    if source.get("format") not in {"lerobot", "robomimic"} or not source.get("downloaded_files"):
+        raise ValueError("Expected a verified native dataset source")
     root = manifest.parent / "data"
     for name, expected in source["downloaded_files"].items():
         if sha256(relative_file(root, name)) != expected:
@@ -51,6 +51,8 @@ def train_upstream(recipe, dataset, output, *, python=None, steps=None, batch_si
     if any(v is not None and (type(v) is not int or v < 1) for v in (steps, batch_size)):
         raise ValueError("Use positive integer steps and batch size")
     root, source, source_hash = verified_source(dataset)
+    if source["format"] != definition["backend"]:
+        raise ValueError("Recipe backend and dataset format differ")
     required_repo = definition.get("dataset_repo")
     if required_repo is not None and source["repo_id"] != required_repo:
         raise ValueError(
@@ -69,8 +71,9 @@ def train_upstream(recipe, dataset, output, *, python=None, steps=None, batch_si
     write_json(output / "request.json", request)
     command = [
         str(Path(python or sys.executable).expanduser().absolute()),
+        "-u",
         "-m",
-        "robopolicy.lerobot_backend",
+        f"robopolicy.{definition['backend']}_backend",
         "--request",
         str(output / "request.json"),
     ]
@@ -143,3 +146,26 @@ def train_upstream(recipe, dataset, output, *, python=None, steps=None, batch_si
         status["wall_seconds"] = round(time.monotonic() - started, 2)
         write_json(output / "run.json", status)
     return result
+
+
+def evaluate_upstream(artifact, output, *, seeds, steps=400, device="cpu", python=None):
+    command = [
+        str(Path(python or sys.executable).expanduser().absolute()),
+        "-u",
+        "-m",
+        "robopolicy.robomimic_backend",
+        "--artifact",
+        str(Path(artifact).resolve()),
+        "--output",
+        str(Path(output).absolute()),
+        "--steps",
+        str(steps),
+        "--device",
+        device,
+        "--seeds",
+        *map(str, seeds),
+    ]
+    result = subprocess.run(command)
+    if result.returncode:
+        raise RuntimeError("Native evaluation failed; inspect the upstream output")
+    return read_json(Path(output) / "evaluation.json")

@@ -13,16 +13,16 @@ def main():
     parser.add_argument("--torch", choices=["cpu", "cu126"], default="cpu")
     parser.add_argument("--sim-source", type=Path, help="Use a local robogogogo checkout")
     parser.add_argument("--dev", action="store_true")
-    parser.add_argument("--profile", choices=["sim", "lerobot"], default="sim")
+    parser.add_argument("--profile", choices=["sim", "lerobot", "robomimic"], default="sim")
     args = parser.parse_args()
     if not (3, 11) <= sys.version_info[:2] < (3, 14):
         parser.error("Use Python 3.11, 3.12 or 3.13")
     if args.torch == "cu126" and (sys.platform != "linux" or platform.machine() != "x86_64"):
         parser.error("This CUDA installer supports Linux x86_64; use CPU on other platforms")
     root = Path(__file__).resolve().parents[1]
-    if args.profile == "lerobot" and args.sim_source:
+    if args.profile != "sim" and args.sim_source:
         parser.error("--sim-source applies to the sim profile")
-    environment = root / (".venv-lerobot" if args.profile == "lerobot" else ".venv")
+    environment = root / (".venv" if args.profile == "sim" else ".venv-" + args.profile)
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     cache = root / "runs/setup"
     (cache / "tmp").mkdir(parents=True, exist_ok=True)
@@ -49,13 +49,16 @@ def main():
         torch_args = ["--index-url", f"https://download.pytorch.org/whl/{args.torch}"]
     torch_version = "2.7.1" if sys.platform == "darwin" else f"2.7.1+{args.torch}"
     packages = [f"torch=={torch_version}"]
-    if args.profile == "lerobot":
+    if args.profile in ("lerobot", "robomimic"):
         vision_version = "0.22.1" if sys.platform == "darwin" else f"0.22.1+{args.torch}"
         packages.append(f"torchvision=={vision_version}")
     run(python, "-m", "pip", "install", *packages, *torch_args)
     package = str(root) + ("[dev]" if args.dev else "")
     if args.profile == "lerobot":
         package = str(root) + ("[hub,lerobot,dev]" if args.dev else "[hub,lerobot]")
+    elif args.profile == "robomimic":
+        run(python, "-m", "pip", "install", "cmake>=3.22,<4")
+        package = str(root) + ("[hub,robomimic,dev]" if args.dev else "[hub,robomimic]")
     elif args.sim_source:
         source = args.sim_source.expanduser().resolve()
         if not (source / "pyproject.toml").is_file():

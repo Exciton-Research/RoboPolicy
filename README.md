@@ -3,11 +3,10 @@
 Open-source robot policy learning, with recorded data, explicit model inputs,
 portable checkpoints and physical closed-loop evaluation.
 
-**robopolicy learns policies; [robogogogo](https://github.com/Exciton-Research/robogogogo)
-provides environments, recording and the visual workbench.** The first working
-pipeline collects demonstrations, trains a camera/state/language behavior-cloning
-model, evaluates instruction following, and exports a workbench workflow.
-Everything runs locally; nothing uploads automatically.
+**Use public datasets and established training frameworks independently of any
+simulator.** robopolicy preserves native data formats, configs and checkpoints,
+records provenance, and connects compatible models to evaluation. Everything
+runs locally; nothing uploads automatically.
 
 Public data can be used independently of robogogogo: install the `hub` extra and
 use `robopolicy dataset inspect` / `dataset download` with a Hugging Face dataset
@@ -19,12 +18,30 @@ file hashes and a size budget. [Public-data guide](docs/public-data.md).
 public SO-100 demonstrations with held-out episodes and training-only numeric
 normalization. The resulting checkpoint works with upstream LeRobot tools.
 
-This is an early research tool. **GoalBC is not a foundation VLA.** Its reference
+Two upstream learning paths are implemented:
+
+| Path | What works | Guide |
+|---|---|---|
+| LeRobot | Public SO-100 data → ACT training → native checkpoint and offline validation | [Public data](docs/public-data.md) |
+| robomimic | Public Lift data → BC-RNN → native physical evaluation; import external checkpoints | [Manipulation and interoperability](docs/robomimic.md) |
+
+```sh
+make setup-lerobot PYTHON=python3.12 TORCH=cu126
+make dataset-download DATASET=runs/so100
+make train-upstream DATASET=runs/so100 UPSTREAM_RUN=runs/act-so100
+```
+
+Neither training profile installs robogogogo. LeRobot and robomimic keep their own
+dependency environments. The [robogogogo](https://github.com/Exciton-Research/robogogogo)
+visual workbench is an optional consumer of compatible checkpoints, alongside
+native upstream tools. Native robomimic workflows require robogogogo v0.18.0+.
+
+This is an early research tool. The optional **GoalBC is not a foundation VLA**. Its reference
 task is reaching above either of two colored cubes with a physical two-joint arm.
 It supports two known instructions, not arbitrary language, grasping or ToolHang.
 It makes the learning-to-simulation path testable before adding larger models.
 
-## Install locally
+## Optional ColorReach integration example
 
 Use Python **3.11–3.13** on Linux or macOS (WSL2 on Windows). Python 3.14 is not
 supported by the pinned PyTorch version. From this checkout:
@@ -147,9 +164,10 @@ hardware, recipe and limits.
   or Sawyer just because another environment accepts numeric actions.
 - The reference loader materializes frames in memory. It targets small experiments,
   not streaming multi-terabyte datasets or distributed training.
-- Larger VLA fine-tuning, pretrained imports, arbitrary instruction generalization
-  and other embodiments are future integrations. Existing robogogogo recordings
-  can use its LeRobot dataset export; robopolicy has no LeRobot training backend yet.
+- Native LeRobot ACT and robomimic BC-RNN training are tested. Other models can use
+  upstream recipes but require their own validation. Larger VLA fine-tuning,
+  openpi serving and arbitrary instruction/embodiment generalization remain future
+  integrations. Existing robogogogo recordings can use its LeRobot dataset export.
 
 Develop with `make test lint build` after installing `--dev`. See
 [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Software is

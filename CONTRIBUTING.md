@@ -6,7 +6,9 @@ Run `make test lint build` before submitting a change. Keep datasets, videos,
 checkpoints and logs in ignored `runs/`; contribute recipes and small summaries.
 Do not add automated hosting workflows to this repository.
 
-Environment dynamics, assets and recording belong in robogogogo. Learning,
+Use upstream-native datasets, configs, trainers and checkpoints when possible.
+Training backends must work without importing robogogogo. Environment dynamics,
+assets and workbench recording belong in robogogogo. Learning adapters,
 processors, checkpoints and controlled experiments belong here. New model
 architectures must declare their observation/action contract and supported
 language scope. Report physical closed-loop performance separately from action

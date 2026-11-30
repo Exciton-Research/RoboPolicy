@@ -1,7 +1,8 @@
 # Security
 
-Checkpoints use JSON and safetensors; no pickle loading or downloaded model
-code is required by GoalBC. SHA-256 detects changed files but does not prove
+GoalBC and LeRobot checkpoints use JSON and safetensors. Native robomimic files
+use PyTorch's restricted `weights_only=True` loader, with no arbitrary-pickle
+fallback. SHA-256 detects changed files but does not prove
 authorship. Use trusted artifact sources. Dataset ZIPs are read by robogogogo's
 validated episode reader without extraction.
 

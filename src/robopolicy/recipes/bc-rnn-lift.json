@@ -1,0 +1,21 @@
+{
+  "schema": "robopolicy-upstream-recipe-v1",
+  "name": "BC-RNN on public robomimic Lift proficient-human data",
+  "backend": "robomimic",
+  "backend_version": "0.5.0",
+  "dataset_repo": "amandlek/robomimic",
+  "scope": "State-based manipulation baseline with privileged simulator object observations. No language conditioning.",
+  "steps": 30000,
+  "config": {
+    "algo_name": "bc",
+    "experiment": {"name": "bc-rnn-lift", "validate": true,
+      "epoch_every_n_steps": 100, "validation_epoch_every_n_steps": 10,
+      "render_video": false, "rollout": {"enabled": false},
+      "logging": {"log_tb": false, "log_wandb": false},
+      "save": {"enabled": true, "every_n_epochs": 10,
+               "on_best_rollout_success_rate": false, "on_best_validation": false}},
+    "train": {"batch_size": 100, "seq_length": 10, "cuda": true, "seed": 0,
+              "num_data_workers": 0, "hdf5_filter_key": "train", "hdf5_validation_filter_key": "valid"},
+    "algo": {"actor_layer_dims": [], "rnn": {"enabled": true}, "gmm": {"enabled": false}}
+  }
+}

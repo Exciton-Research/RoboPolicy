@@ -13,6 +13,23 @@ def main(argv=None):
     p = sub.add_parser("upstream", help="Train using an established external framework")
     up = p.add_subparsers(dest="operation", required=True)
     up.add_parser("recipes")
+    e = up.add_parser(
+        "import-checkpoint", help="Import an external native robomimic checkpoint safely"
+    )
+    e.add_argument("--checkpoint", required=True)
+    e.add_argument("--output", required=True)
+    e = up.add_parser("evaluate")
+    e.add_argument("--artifact", required=True)
+    e.add_argument("--output", required=True)
+    e.add_argument("--python")
+    e.add_argument("--steps", type=int, default=400)
+    e.add_argument("--seeds", type=int, nargs="+", default=list(range(200000, 200020)))
+    e.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    e = up.add_parser("export-workflow")
+    e.add_argument("--artifact", required=True)
+    e.add_argument("--output", required=True)
+    e.add_argument("--python")
+    e.add_argument("--seeds", type=int, nargs="+")
     u = up.add_parser("train")
     u.add_argument("--recipe", required=True)
     u.add_argument("--dataset", required=True)
@@ -92,10 +109,24 @@ def main(argv=None):
         os.environ.setdefault("MUJOCO_GL", "egl")
     try:
         if command == "upstream":
-            from .upstream import recipes, train_upstream
+            from .upstream import evaluate_upstream, recipes, train_upstream
 
             operation = args.pop("operation")
-            result = recipes() if operation == "recipes" else train_upstream(**args)
+            if operation == "import-checkpoint":
+                from .robomimic_backend import import_checkpoint
+
+                result = import_checkpoint(**args)
+            elif operation == "export-workflow":
+                from .interop import export_native_workflow
+
+                result = export_native_workflow(**args)
+            else:
+                function = {
+                    "recipes": recipes,
+                    "train": train_upstream,
+                    "evaluate": evaluate_upstream,
+                }[operation]
+                result = function(**args)
             print(json.dumps(result, indent=2))
         elif command == "dataset":
             from .hub import download_dataset, download_file, inspect_dataset
