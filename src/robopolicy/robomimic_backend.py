@@ -16,6 +16,18 @@ from .artifacts import read_json, relative_file, sha256, write_json
 def load_native_checkpoint(path):
     import torch
 
+    path = Path(path)
+    if path.suffix == ".safetensors":
+        from safetensors.torch import load_file
+
+        spec = read_json(path.parent / "native-metadata.json")
+        if spec.get("schema") != "robopolicy-robomimic-inference-v1":
+            raise ValueError("Unsupported inference checkpoint metadata")
+        return {
+            **spec["native"],
+            "config": json.dumps(spec["native"]["config"]),
+            "model": {"nets": load_file(str(path))},
+        }
     # Native metadata consists of JSON-compatible values and tensor state. Never
     # fall back to arbitrary pickle execution for an externally supplied model.
     return torch.load(path, map_location="cpu", weights_only=True)
@@ -74,7 +86,7 @@ def verified_checkpoint(artifact):
     root = Path(artifact).expanduser().resolve()
     root = root.parent if root.is_file() else root
     metadata = read_json(root / "external-checkpoint.json")
-    if metadata.get("format") != "robomimic-native":
+    if metadata.get("format") not in {"robomimic-native", "robomimic-safetensors"}:
         raise ValueError("Expected a robomimic native artifact")
     checkpoint = relative_file(root, metadata["checkpoint"])
     if sha256(checkpoint) != metadata["checkpoint_sha256"]:
@@ -82,6 +94,10 @@ def verified_checkpoint(artifact):
     definition = relative_file(root, metadata["environment"])
     if sha256(definition) != metadata["environment_sha256"]:
         raise ValueError("Environment definition changed")
+    if metadata["format"] == "robomimic-safetensors":
+        native_metadata = relative_file(root, "native-metadata.json")
+        if sha256(native_metadata) != metadata["native_metadata_sha256"]:
+            raise ValueError("Native inference metadata changed")
     return root, metadata, checkpoint, read_json(definition)
 
 

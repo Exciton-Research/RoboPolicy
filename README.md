@@ -36,6 +36,10 @@ dependency environments. The [robogogogo](https://github.com/Exciton-Research/ro
 visual workbench is an optional consumer of compatible checkpoints, alongside
 native upstream tools. Native robomimic workflows require robogogogo v0.18.0+.
 
+Use `robopolicy release prepare` to build a portable model card, inference weights,
+checkpoint-bound results and simulation binding. `release workflow` generates
+paths after download. [Publishing and evidence organization](docs/publishing.md).
+
 This is an early research tool. The optional **GoalBC is not a foundation VLA**. Its reference
 task is reaching above either of two colored cubes with a physical two-joint arm.
 It supports two known instructions, not arbitrary language, grasping or ToolHang.

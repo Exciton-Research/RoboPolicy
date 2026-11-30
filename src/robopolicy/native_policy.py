@@ -36,6 +36,9 @@ class NativePolicy:
             "privileged_state": any(not key.startswith("robot") for key in self.state_keys),
             "observation_scope": self.definition["observation_scope"],
             "checkpoint_sha256": metadata["checkpoint_sha256"],
+            "source_checkpoint_sha256": metadata.get(
+                "source_checkpoint_sha256", metadata["checkpoint_sha256"]
+            ),
             "source_revision": metadata["source"]["revision"],
             "dataset_repo": metadata["source"]["repo_id"],
             "device": device,

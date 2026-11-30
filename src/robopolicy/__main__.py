@@ -12,6 +12,24 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=f"robopolicy {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser(
+        "release", help="Prepare portable model releases and connect them to simulation"
+    )
+    rel = p.add_subparsers(dest="operation", required=True)
+    p = rel.add_parser("prepare")
+    p.add_argument("--artifact", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--evidence", required=True)
+    p.add_argument("--model-id", required=True)
+    p.add_argument("--version", required=True)
+    p.add_argument("--license", required=True)
+    p = rel.add_parser("verify")
+    p.add_argument("--release", required=True)
+    p = rel.add_parser("workflow")
+    p.add_argument("--release", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--python")
+    p.add_argument("--evaluation", action="store_true")
     p = sub.add_parser("upstream", help="Train using an established external framework")
     up = p.add_subparsers(dest="operation", required=True)
     up.add_parser("recipes")
@@ -110,7 +128,18 @@ def main(argv=None):
     if sys.platform.startswith("linux"):
         os.environ.setdefault("MUJOCO_GL", "egl")
     try:
-        if command == "upstream":
+        if command == "release":
+            from .releases import prepare_release, release_workflow, verify_release
+
+            operation = args.pop("operation")
+            if operation == "verify":
+                result = verify_release(args["release"])
+            else:
+                result = {"prepare": prepare_release, "workflow": release_workflow}[operation](
+                    **args
+                )
+            print(json.dumps(result, indent=2))
+        elif command == "upstream":
             from .upstream import evaluate_upstream, recipes, train_upstream
 
             operation = args.pop("operation")
