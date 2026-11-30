@@ -17,6 +17,8 @@ def main():
     args = parser.parse_args()
     if not (3, 11) <= sys.version_info[:2] < (3, 14):
         parser.error("Use Python 3.11, 3.12 or 3.13")
+    if args.profile == "lerobot" and sys.version_info[:2] < (3, 12):
+        parser.error("LeRobot 0.7 requires Python 3.12 or 3.13")
     if args.torch == "cu126" and (sys.platform != "linux" or platform.machine() != "x86_64"):
         parser.error("This CUDA installer supports Linux x86_64; use CPU on other platforms")
     root = Path(__file__).resolve().parents[1]

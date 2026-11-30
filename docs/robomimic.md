@@ -91,6 +91,8 @@ After freezing that recipe, it scored **19/20** on fresh seeds 200000–200019,
 with a 400-step cap. Seed 200001 failed. This is a small same-distribution
 integration result, not a reproduction of a published benchmark score, evidence
 of general VLA capability or transfer to another robot.
+The [machine-readable validation record](robomimic-validation.json) identifies
+the source file, checkpoint hash, recipe selection and all trial outcomes.
 
 Native/process actions match within 1e-6 on the same observation. A changed
 controller is rejected. The raw native checkpoint was also imported as an
@@ -98,3 +100,8 @@ external artifact without retraining. Raw data, checkpoints and recordings stay
 in ignored `runs/`; the source release includes recipes and small validation
 records. Upstream references: [dataset and version guidance](https://robomimic.github.io/docs/datasets/robomimic_v0.1.html),
 [native training configuration](https://robomimic.github.io/docs/tutorials/configs.html).
+
+The workflow was also exercised from a host environment without robomimic:
+the workbench installed a fresh managed runtime and recorded seed 200000 as a
+success in 45 steps and seed 200001 as a failure at the 400-step cap, matching
+the native evaluator and the preinstalled-runtime check.

@@ -205,6 +205,18 @@
     "workflow_steps": [
       45,
       400
+    ],
+    "fresh_managed_runtime": [
+      {
+        "seed": 200000,
+        "success": true,
+        "steps": 45
+      },
+      {
+        "seed": 200001,
+        "success": false,
+        "steps": 400
+      }
     ]
   },
   "packages": {

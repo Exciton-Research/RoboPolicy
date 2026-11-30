@@ -45,6 +45,8 @@ This creates `.venv-lerobot`, installs the optional upstream framework, and does
 not install robogogogo or a simulator. The recipe is tested on Linux x86_64 with
 CUDA; it uses PyAV decoding. For CPU training, select CPU in a custom recipe.
 An existing environment can install `requirements-lerobot.txt` instead.
+LeRobot 0.7 requires Python 3.12 or 3.13; the standalone Hub helper also supports
+Python 3.11.
 
 The `act-so100` recipe uses all 50 public demonstrations: the last 20% of episodes
 per task are held out using LeRobot's native split rule. A prepared dataset view

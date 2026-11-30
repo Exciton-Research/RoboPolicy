@@ -25,6 +25,10 @@ def check_members(members):
             ".pt",
             ".pth",
             ".pyc",
+            ".hdf5",
+            ".h5",
+            ".mp4",
+            ".npy",
         }:
             raise ValueError(f"Local artifact in release: {name}")
         if SECRET.search(contents):

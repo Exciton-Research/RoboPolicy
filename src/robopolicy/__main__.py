@@ -5,10 +5,12 @@ import json
 import os
 import sys
 
+from . import __version__
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", action="version", version="robopolicy 0.1.0")
+    parser.add_argument("--version", action="version", version=f"robopolicy {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("upstream", help="Train using an established external framework")
     up = p.add_subparsers(dest="operation", required=True)
@@ -145,7 +147,7 @@ def main(argv=None):
             import torch
 
             report = {
-                "robopolicy": "0.1.0",
+                "robopolicy": __version__,
                 "torch": str(torch.__version__),
                 "cuda_available": torch.cuda.is_available(),
                 "simulation_installed": all(
