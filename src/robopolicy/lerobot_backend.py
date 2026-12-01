@@ -18,6 +18,11 @@ from .finetune import check_lerobot_contract, lineage, parent_release
 from .pretrained import verified_pretrained
 from .training import resolve_device
 
+SMOLVLA_NORMALIZATION = (
+    "Numeric state/action statistics fitted on training episodes only; "
+    "RGB normalizer is identity. Native SmolVLA resizing/padding and rescaling to [-1, 1] apply."
+)
+
 
 def episode_split(rows, selected, fraction):
     if not 0 < fraction < 1:
@@ -202,21 +207,26 @@ def load_lerobot_policy(artifact, *, device="cpu"):
     return policy, preprocess, postprocess
 
 
-def write_offline_evidence(root, metadata, *, steps, validation):
+def write_offline_evidence(
+    root, metadata, *, steps, validation, filename="offline-validation.json"
+):
     """Bind logged native objectives only when validation includes the final checkpoint step."""
     if not validation or validation[-1]["step"] != steps:
         return None
     if any(not math.isfinite(row["native_eval_loss"]) for row in validation):
         raise ValueError("Native held-out objective is not finite")
-    name = "offline-validation.json"
+    name = filename
     policy_type = metadata["policy_type"]
+    normalization = metadata["split"]["normalization"]
+    if policy_type == "smolvla":
+        normalization = SMOLVLA_NORMALIZATION
     objective = {
         "act": "ACT VAE",
         "diffusion": "diffusion denoising",
         "smolvla": "SmolVLA flow-matching",
     }.get(policy_type, "policy")
     write_json(
-        root / name,
+        relative_file(root, name),
         {
             "schema": "robopolicy-public-data-validation-v1",
             "dataset": metadata["dataset"]["repo_id"],
@@ -226,7 +236,7 @@ def write_offline_evidence(root, metadata, *, steps, validation):
             "model_sha256": metadata["files"]["model.safetensors"],
             "train_episodes": metadata["split"]["train_episodes"],
             "validation_episodes": metadata["split"]["validation_episodes"],
-            "normalization": metadata["split"]["normalization"],
+            "normalization": normalization,
             "validation": validation,
             "evaluation_unit": f"Capped held-out native {objective} objective; logged to four decimal places.",
             "scope": "Offline prediction only. No physical task success or controlled instruction-following result established.",
@@ -273,6 +283,9 @@ def run(request):
         selected=recipe.get("episodes"),
         fraction=config["dataset"]["eval_split"],
     )
+    if config["policy"]["type"] == "smolvla":
+        split["normalization"] = SMOLVLA_NORMALIZATION
+        write_json(root / "split.json", split)
     config["dataset"].update(
         repo_id=request["source"]["repo_id"],
         revision=request["source"]["revision"],

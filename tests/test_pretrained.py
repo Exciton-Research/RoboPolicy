@@ -204,6 +204,7 @@ def test_offline_evidence_is_bound_only_to_final_checkpoint_validation(tmp_path)
     evidence = read_json(tmp_path / name)
     assert evidence["model_sha256"] == "b" * 64
     assert "flow-matching" in evidence["evaluation_unit"]
+    assert "RGB normalizer is identity" in evidence["normalization"]
     assert evidence["validation"] == rows
     rows[0]["native_eval_loss"] = float("nan")
     with pytest.raises(ValueError, match="finite"):
