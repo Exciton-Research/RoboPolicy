@@ -9,6 +9,12 @@ The canonical [cross-project format and storage reference](https://github.com/Ex
 defines environment, policy, pipeline, workflow and settings packages, observation/
 action contracts, recordings and loaders. The SDK's `manifest_schema()`,
 `entry_schema(kind)` and `verify_package(path)` are used by both repositories.
+Package/blob identities also use the SDK's `PackageReference` and `BlobReference`:
+their existing ID/version/hash and hash/byte-count shapes stay unchanged across
+storage backends. Database scope IDs, object locations, cache state and queue
+pointers remain in the consuming service's operational records. Keep the original
+manifest bytes when exporting or uploading; a database JSON projection must not
+be reserialized as the canonical package manifest.
 Install the optional SDK with `python -m pip install -e '.[packages]'` from this
 checkout; `robopolicy formats` prints the same catalog shown in robogogogo Help.
 
