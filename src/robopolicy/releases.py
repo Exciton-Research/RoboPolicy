@@ -358,7 +358,7 @@ Workbench status: **{workbench["status"]}**. {workbench.get("reason", "The workf
 
 Native LeRobot weights/processors remain directly loadable by LeRobot. The robomimic inference export uses safetensors plus JSON; optimizer state is omitted. No repository-supplied Python code is executed. Runtime versions and controller/observation semantics must match.
 
-Source: [robopolicy](https://github.com/Exciton-Research/robopolicy), [robogogogo](https://github.com/Exciton-Research/robogogogo).
+Source: [robopolicy](https://github.com/RoboGoGoGo/RoboPolicy), [robogogogo](https://github.com/RoboGoGoGo/RoboGoGoGo).
 """
     )
 

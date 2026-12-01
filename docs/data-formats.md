@@ -5,7 +5,7 @@ Its native training data, resume checkpoints, inference releases and workbench
 packages are different artifacts. Keep native formats during training; export a
 verified inference release when sharing a compatible model for simulation.
 
-The canonical [cross-project format and storage reference](https://github.com/Exciton-Research/RoboGoGoGo/blob/main/docs/data-formats.md)
+The canonical [cross-project format and storage reference](https://github.com/RoboGoGoGo/RoboGoGoGo/blob/main/docs/data-formats.md)
 defines environment, policy, pipeline, workflow and settings packages, observation/
 action contracts, recordings and loaders. The SDK's `manifest_schema()`,
 `entry_schema(kind)` and `verify_package(path)` are used by both repositories.
@@ -81,7 +81,7 @@ are copied only from the explicit verified release inventory.
 
 The SDK also defines reusable pipeline and settings packages; they are authored
 as configuration, rather than inferred from a trained model. robogogogo ships
-[complete examples for all five kinds](https://github.com/Exciton-Research/RoboGoGoGo/tree/main/examples/packages).
+[complete examples for all five kinds](https://github.com/RoboGoGoGo/RoboGoGoGo/tree/main/examples/packages).
 
 Both repositories validate the same package envelope and entry structures.
 Installation further checks dependencies/graph semantics. Packages contain

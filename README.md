@@ -45,7 +45,7 @@ make train-upstream DATASET=runs/so100 UPSTREAM_RUN=runs/act-so100
 ```
 
 Neither training profile installs robogogogo. LeRobot and robomimic keep their own
-dependency environments. The [robogogogo](https://github.com/Exciton-Research/robogogogo)
+dependency environments. The [robogogogo](https://github.com/RoboGoGoGo/RoboGoGoGo)
 visual workbench is an optional consumer of compatible checkpoints, alongside
 native upstream tools. Native robomimic workflows require robogogogo v0.18.0+.
 
