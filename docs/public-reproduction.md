@@ -1,14 +1,15 @@
 # Public data, pretrained VLA fine-tuning and result reproduction
 
 robopolicy can now download pinned public models, fine-tune SmolVLA on native
-public robot demonstrations, and re-evaluate a published Diffusion Policy
-checkpoint in PushT. All validation runs locally. No Hub upload is automatic.
+public robot demonstrations, and re-evaluate public checkpoints in PushT and
+LIBERO. All validation runs locally. No Hub upload is automatic.
 
 ## Public datasets we can use
 
 | Dataset | Availability / license | What it supports here |
 |---|---|---|
 | [SO-100 pick-and-place](https://huggingface.co/datasets/lerobot/svla_so100_pickplace) | Public, Apache-2.0; 50 real-robot demonstration episodes | ACT, diffusion, pretrained SmolVLA; 40 train / 10 held-out episodes |
+| [LIBERO](libero.md) | Public, Apache-2.0; 1,693 demonstrations / 273,465 frames across 40 tasks | Multi-task SmolVLA adaptation; separate pinned released-policy simulator evaluation |
 | [PushT](https://huggingface.co/datasets/lerobot/pusht) | Public, MIT; 206 demonstrations / 25,650 frames | A small public visuomotor benchmark; pinned v3 data download is about 7.7 MB |
 | [robomimic Lift](https://robomimic.github.io/docs/datasets/robomimic_v0.1.html) | Public native data; our downloaded mirror records Apache-2.0 metadata | State-based BC / BC-RNN / IQL; 180 train / 20 held-out demonstrations; privileged object state |
 
@@ -22,6 +23,10 @@ The [validation record](public-reproduction-validation.json) records the exact
 revisions used here. The existing Lift result is a small integration result;
 it was not a reproduction of a paper's training protocol. PushT provides an
 independent published checkpoint and an executable public evaluation protocol.
+
+The separate [LIBERO guide](libero.md) and [validation record](libero-validation.json)
+cover the newer multi-task pipeline milestone. They distinguish its released
+checkpoint evaluation from its two-update training check.
 
 ## Measured checkpoint re-evaluation
 
@@ -128,7 +133,7 @@ as proof of task completion or correct language following.
 
 Use `release prepare --evidence <run>/offline-validation.json` to export the
 trained checkpoint, native processors, saved tokenizer and pinned VLM config
-assets. The release remains **unpaired** with a simulator/controller. It is
+assets. The release remains **unpaired** with a robogogogo runtime adapter. It is
 available for native inference; robogogogo package conversion still requires a
 verified simulation binding.
 

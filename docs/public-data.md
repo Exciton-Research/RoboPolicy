@@ -28,10 +28,11 @@ SO-100 joint commands cannot be sent directly to a Panda end-effector controller
 The dataset inspector records available information without inventing action
 units, coordinate frames or an environment pairing.
 
-The integration order is LeRobot public-data training, a matched public
-manipulation dataset/environment, and then additional policy backends. Established
-training code and native checkpoint layouts remain owned by their upstream
-framework. The ColorReach example remains a small integration regression test.
+LeRobot public-data training, native robomimic manipulation, and public
+checkpoint simulation are available. [LIBERO](libero.md) adds 40-task public
+demonstrations with an explicit SmolVLA state/action/camera mapping and separate
+simulator asset storage. Established training code and native checkpoint layouts
+remain owned by their upstream framework. The ColorReach example remains a small integration regression test.
 
 ## Train with LeRobot independently
 
