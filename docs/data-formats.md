@@ -74,9 +74,20 @@ Installation further checks dependencies/graph semantics. Packages contain
 `package://` references, not publisher interpreter paths; the application resolves
 them in its own workspace. Default W is `<checkout>/runs/visual-workbench` or
 `~/.local/share/robogogogo` for an installed app; `--workspace` overrides it.
-Installed content is managed at `W/packages/objects/<manifest-sha>/`. Do not write
-there manually. Packages with dependencies require those exact artifacts to be
-installed first; exporting a ZIP does not recursively bundle dependencies.
+Installed content is managed under `W/packages/objects/` or `W/packages/bundles/`.
+Do not write there manually. Packages with dependencies require those exact artifacts to be
+installed first for a single-package ZIP. In the application, **Export with
+dependencies** or `robogogogo package export --include-dependencies` creates a
+`robogogogo-package-bundle-v1` ZIP containing the complete transitive set. Another
+workspace installs it in one operation with all original hashes preserved.
+
+robopolicy's `release package --archive` exports a self-contained model workflow
+without external package dependencies, so its existing direct install remains
+unchanged. For custom composed workflows, SDK 0.4 provides
+`robogogogo_sdk.bundles.export_bundle(paths, output, root=manifest_sha)` and
+`verify_bundle(directory)`. It accepts only explicit verified source directories;
+it neither scans training runs nor fetches missing dependencies. Bundle import
+rejects a conflict or invalid graph before publishing any new component.
 
 The current native release converter supports verified robomimic pairings. A
 SO-100 ACT release remains unpaired until a matching simulator/controller is
