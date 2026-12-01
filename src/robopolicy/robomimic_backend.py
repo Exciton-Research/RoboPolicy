@@ -12,6 +12,7 @@ import numpy as np
 
 from .artifacts import read_json, relative_file, sha256, write_json
 from .finetune import check_robomimic_contract, lineage, parent_release
+from .training import resolve_device
 
 
 def load_native_checkpoint(path):
@@ -125,6 +126,14 @@ def run(request):
         config.experiment.epoch_every_n_steps = epoch_steps
         config.train.num_epochs = steps // epoch_steps
         config.train.batch_size = request["overrides"]["batch_size"] or config.train.batch_size
+        if request["overrides"].get("seed") is not None:
+            config.train.seed = request["overrides"]["seed"]
+        training_device = resolve_device(
+            request["overrides"].get("device"),
+            "cuda" if config.train.cuda else "cpu",
+            cuda_available=torch.cuda.is_available(),
+        )
+        config.train.cuda = training_device == "cuda"
         config.train.data = [{"path": str(dataset)}]
         config.train.output_dir = str(root / "native-output")
         config.experiment.logging.log_wandb = False
@@ -140,6 +149,8 @@ def run(request):
         )
         if not train_ids or not validation_ids or set(train_ids) & set(validation_ids):
             raise ValueError("Dataset train/validation masks must be nonempty and disjoint")
+        if config.algo_name in {"iql", "bcq", "cql", "td3_bc", "iris"}:
+            validate_reward_data(data, train_ids + validation_ids)
     parent = parent_release(request)
     if parent:
         native = load_native_checkpoint(parent / "model.safetensors")
@@ -159,7 +170,7 @@ def run(request):
         },
     )
     write_json(root / "upstream-config.json", config.to_dict())
-    device = torch.device("cuda" if config.train.cuda and torch.cuda.is_available() else "cpu")
+    device = torch.device(training_device)
     config.lock()
     # Call the native function: upstream main() catches exceptions without a failing exit code.
     train(config, device=device)
@@ -194,6 +205,10 @@ def run(request):
         "source": source,
         "source_manifest_sha256": request["source_manifest_sha256"],
         "initialization": lineage(request),
+        "recipe_sha256": request.get("recipe_sha256"),
+        "training_code": request.get("training_code"),
+        "training_seed": config.train.seed,
+        "training_device": training_device,
         "scope": recipe["scope"],
     }
     write_json(root / "external-checkpoint.json", metadata)
@@ -202,10 +217,27 @@ def run(request):
         {
             "status": "completed",
             "steps": steps,
+            "seed": config.train.seed,
+            "device": training_device,
             "checkpoint": metadata["checkpoint"],
             "scope": "Offline training only; run physical evaluation separately.",
         },
     )
+
+
+def validate_reward_data(data, episodes):
+    """Offline RL needs actual aligned rewards/terminal flags, not invented labels."""
+    for episode in episodes:
+        group = data[f"data/{episode}"]
+        size = len(group["actions"])
+        for key in ("rewards", "dones"):
+            if key not in group:
+                raise ValueError(f"Offline RL requires native {key} in {episode}")
+            values = np.asarray(group[key])
+            if values.size != size or not np.isfinite(values).all():
+                raise ValueError(f"Offline RL requires aligned finite {key} in {episode}")
+            if key == "dones" and not np.isin(values, [0, 1]).all():
+                raise ValueError(f"Offline RL terminal flags must be zero or one in {episode}")
 
 
 def evaluate(artifact, output, *, seeds, max_steps=400, device="cpu"):

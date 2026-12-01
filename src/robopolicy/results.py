@@ -92,7 +92,9 @@ def normalize_evidence(path, *, source_checkpoint_sha256, environment_sha256=Non
                 "revision": raw["revision"],
                 "training_steps": raw["steps"],
                 "normalization": raw.get("normalization"),
-                "evaluation_unit": "Capped held-out frame sample set; native ACT VAE objective",
+                "evaluation_unit": raw.get(
+                    "evaluation_unit", "Capped held-out frame sample set; native policy objective"
+                ),
             },
             metrics={
                 "final_native_eval_loss": rows[-1]["native_eval_loss"],

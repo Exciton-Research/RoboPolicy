@@ -1,0 +1,48 @@
+{
+  "schema": "robopolicy-upstream-recipe-v1",
+  "name": "Diffusion Policy on public SO-100 pick-and-place demonstrations",
+  "backend": "lerobot",
+  "backend_version": "0.7.0",
+  "dataset_repo": "lerobot/svla_so100_pickplace",
+  "scope": "Vision/state imitation learning on native SO-100 actions. No language input, verified simulator pairing or task success claimed.",
+  "config": {
+    "dataset": {
+      "video_backend": "pyav",
+      "eval_split": 0.2
+    },
+    "policy": {
+      "type": "diffusion",
+      "device": "cuda",
+      "push_to_hub": false,
+      "pretrained_backbone_weights": null,
+      "resize_shape": [
+        128,
+        128
+      ],
+      "crop_shape": null,
+      "horizon": 16,
+      "n_obs_steps": 2,
+      "n_action_steps": 8,
+      "drop_n_last_frames": 0,
+      "down_dims": [
+        64,
+        128,
+        256
+      ],
+      "num_inference_steps": 10
+    },
+    "steps": 1000,
+    "batch_size": 8,
+    "seed": 0,
+    "num_workers": 0,
+    "persistent_workers": false,
+    "eval_steps": 200,
+    "max_eval_samples": 64,
+    "save_freq": 500,
+    "log_freq": 50,
+    "env_eval_freq": 0,
+    "trackio": {
+      "enable": false
+    }
+  }
+}

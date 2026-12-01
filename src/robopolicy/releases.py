@@ -89,8 +89,8 @@ def _prepare_robomimic(artifact, output):
 
     root, metadata, checkpoint, definition = verified_checkpoint(artifact)
     native = load_native_checkpoint(checkpoint)
-    if native.get("algo_name") != "bc" or "nets" not in native.get("model", {}):
-        raise ValueError("The first inference exporter supports robomimic BC variants")
+    if native.get("algo_name") not in {"bc", "iql"} or "nets" not in native.get("model", {}):
+        raise ValueError("The inference exporter supports robomimic BC variants and IQL")
     config = _portable_training_config(json.loads(native["config"]))
     allowed = (
         "algo_name",
@@ -131,6 +131,7 @@ def _prepare_robomimic(artifact, output):
         identity,
         {
             "backend": "robomimic",
+            "learning_method": "offline-rl" if native["algo_name"] == "iql" else "imitation",
             "backend_version": metadata["backend_version"],
             "source": metadata["source"],
             "source_checkpoint_sha256": identity,
@@ -141,7 +142,11 @@ def _prepare_robomimic(artifact, output):
                 if key not in definition["observation_modalities"].get("rgb", [])
             ),
             "scope": metadata["scope"],
-            "training_code_revision": None,
+            "training_code_revision": (metadata.get("training_code") or {}).get("git_revision"),
+            "training_code": metadata.get("training_code"),
+            "training_seed": metadata.get("training_seed"),
+            "training_device": metadata.get("training_device"),
+            "recipe_sha256": metadata.get("recipe_sha256"),
             "weights_only_export": "Optimizer/scheduler/RNG state omitted; native inference tensors preserved",
         },
         {
@@ -162,9 +167,9 @@ def _prepare_robomimic(artifact, output):
 def _prepare_lerobot(artifact, output):
     root = Path(artifact).resolve()
     metadata = read_json(root / "external-checkpoint.json")
-    if metadata.get("policy_type") != "act":
+    if metadata.get("policy_type") not in {"act", "diffusion"}:
         raise ValueError(
-            "The first LeRobot release recipe supports ACT; other policy families need an explicit export adapter"
+            "The LeRobot release exporter supports ACT and Diffusion; other policy families need an explicit export adapter"
         )
     checkpoint = relative_file(root, metadata["checkpoint"])
     for name, expected in metadata["files"].items():
@@ -201,18 +206,23 @@ def _prepare_lerobot(artifact, output):
         identity,
         {
             "backend": "lerobot",
+            "learning_method": "imitation",
             "backend_version": metadata["backend_version"],
             "source": metadata["dataset"],
             "source_checkpoint_sha256": identity,
             "language_conditioned": metadata["language_conditioned"],
             "privileged_state": False,
-            "scope": "Short public-data ACT training run. Offline prediction evidence only; no task success established.",
-            "training_code_revision": None,
+            "scope": f"Public-data {metadata['policy_type']} training run. Offline prediction evidence only; no task success established.",
+            "training_code_revision": (metadata.get("training_code") or {}).get("git_revision"),
+            "training_code": metadata.get("training_code"),
+            "training_seed": metadata.get("training_seed"),
+            "training_device": metadata.get("training_device"),
+            "recipe_sha256": metadata.get("recipe_sha256"),
         },
         {
             "schema": "robopolicy-workbench-link-v1",
             "status": "unpaired",
-            "reason": "No verified simulator/controller mapping for this SO-100 checkpoint. Use native LeRobot inference.",
+            "reason": "No verified simulator/controller mapping for this checkpoint. Use native LeRobot inference.",
         },
     )
 
@@ -225,7 +235,13 @@ def _model_card(release, provenance, evidence, workbench):
         "license: " + json.dumps(release["license"]),
         "library_name: " + provenance["backend"],
         "pipeline_tag: robotics",
-        "tags: [robotics, imitation-learning, robopolicy]",
+        "tags: [robotics, "
+        + (
+            "offline-rl"
+            if provenance.get("learning_method") == "offline-rl"
+            else "imitation-learning"
+        )
+        + ", robopolicy]",
     ]
     if dataset:
         header += ["datasets:", "- " + str(dataset)]
@@ -269,6 +285,12 @@ preprocess, postprocess = make_pre_post_processors(
 )
 ```
 """
+    code = provenance.get("training_code")
+    code_note = (
+        f"Training source SHA256: `{code['source_sha256']}`; Git revision: `{code.get('git_revision')}`; working tree dirty: `{code.get('git_dirty')}`."
+        if code
+        else "The original training-code Git revision was not captured."
+    )
     return (
         "\n".join(header)
         + f"""# {release["model_id"]} — {release["version"]}
@@ -279,7 +301,7 @@ preprocess, postprocess = make_pre_post_processors(
 
 Backend: {provenance["backend"]} {provenance["backend_version"]}. Language conditioning: {provenance["language_conditioned"]}. Privileged simulator state: {provenance["privileged_state"]}.
 
-Dataset: `{dataset}` at revision `{data.get("revision")}`. Dataset license: `{data.get("license")}`. Weights license: `{release["license"]}`; see LICENSE. Training data is not redistributed. See provenance.json and training-recipe.json for the source and parameters. The original training-code Git revision was not captured.
+Dataset: `{dataset}` at revision `{data.get("revision")}`. Dataset license: `{data.get("license")}`. Weights license: `{release["license"]}`; see LICENSE. Training data is not redistributed. See provenance.json and training-recipe.json for the source and parameters. {code_note}
 
 ## Evaluation
 

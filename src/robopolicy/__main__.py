@@ -13,6 +13,7 @@ def main(argv=None):
     parser.add_argument("--version", action="version", version=f"robopolicy {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("formats", help="Show shared data formats, storage locations and import routes")
+    sub.add_parser("policies", help="List policy families, training recipes and their scope")
     p = sub.add_parser(
         "release", help="Prepare portable model releases and connect them to simulation"
     )
@@ -84,6 +85,9 @@ def main(argv=None):
     u.add_argument("--python")
     u.add_argument("--steps", type=int)
     u.add_argument("--batch-size", type=int)
+    u.add_argument("--seed", type=int)
+    u.add_argument("--device", choices=["auto", "cpu", "cuda"])
+    u.add_argument("--dry-run", action="store_true")
     u.add_argument(
         "--init-release", help="Verified downloaded release to fine-tune (new optimizer)"
     )
@@ -122,15 +126,19 @@ def main(argv=None):
     p.add_argument("--train-layouts", type=int, default=256)
     p.add_argument("--validation-layouts", type=int, default=32)
     p.add_argument("--size", type=int, default=64)
-    p = sub.add_parser("train")
+    p = sub.add_parser("train", help="Train a native recipe or the GoalBC reference example")
+    p.add_argument("--recipe", help="Built-in recipe or JSON; defaults to goalbc-color-reach")
+    p.add_argument("--python", help="Python executable in the chosen native backend environment")
+    p.add_argument("--init-release", help="Verified release for weight initialization")
+    p.add_argument("--dry-run", action="store_true")
     p.add_argument("--dataset", required=True)
     p.add_argument("--output", required=True)
-    p.add_argument("--steps", type=int, default=20000)
-    p.add_argument("--batch-size", type=int, default=128)
-    p.add_argument("--learning-rate", type=float, default=0.0005)
-    p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
-    p.add_argument("--checkpoint-every", type=int, default=500)
+    p.add_argument("--steps", type=int)
+    p.add_argument("--batch-size", type=int)
+    p.add_argument("--learning-rate", type=float)
+    p.add_argument("--seed", type=int)
+    p.add_argument("--device", choices=["auto", "cpu", "cuda"])
+    p.add_argument("--checkpoint-every", type=int)
     p.add_argument("--resume")
     p = sub.add_parser("evaluate")
     p.add_argument("--checkpoint", required=True)
@@ -158,7 +166,11 @@ def main(argv=None):
     if sys.platform.startswith("linux"):
         os.environ.setdefault("MUJOCO_GL", "egl")
     try:
-        if command == "formats":
+        if command == "policies":
+            from .training import policy_catalog
+
+            print(json.dumps(policy_catalog(), indent=2))
+        elif command == "formats":
             from .packages import format_reference
 
             print(json.dumps(format_reference(), indent=2))
@@ -246,9 +258,9 @@ def main(argv=None):
                 f"[collect] Complete: {len(result['episodes'])} episodes; teacher success {result['teacher_success_rate']:.3f}"
             )
         elif command == "train":
-            from .train import train
+            from .training import train_policy
 
-            print(train(**args))
+            print(json.dumps(train_policy(**args), indent=2, default=str))
         elif command == "evaluate":
             from .evaluate import evaluate
 

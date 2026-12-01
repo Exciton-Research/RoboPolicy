@@ -88,3 +88,82 @@ def test_unknown_physical_outcomes_remain_unknown(release_source):
     assert wilson_interval(0, 0) is None
     lo, hi = wilson_interval(19, 20)
     assert 0.76 < lo < 0.77 and 0.99 < hi < 1
+
+
+def test_iql_export_preserves_code_provenance_and_learning_method(release_source, tmp_path):
+    from robopolicy.artifacts import sha256
+
+    root, evidence_path = release_source
+    native = load_native_checkpoint(root / "model.pth")
+    native["algo_name"] = "iql"
+    torch.save(native, root / "model.pth")
+    metadata = read_json(root / "external-checkpoint.json")
+    metadata.update(
+        checkpoint_sha256=sha256(root / "model.pth"),
+        training_code={"source_sha256": "c" * 64, "git_revision": "d" * 40, "git_dirty": False},
+        training_seed=7,
+        training_device="cpu",
+        recipe_sha256="e" * 64,
+    )
+    write_json(root / "external-checkpoint.json", metadata)
+    evidence = read_json(evidence_path)
+    evidence["checkpoint_sha256"] = metadata["checkpoint_sha256"]
+    write_json(evidence_path, evidence)
+    output = tmp_path / "release"
+    prepare(release_source, output)
+    provenance = read_json(output / "provenance.json")
+    assert provenance["learning_method"] == "offline-rl"
+    assert provenance["training_code"] == metadata["training_code"]
+    assert provenance["training_seed"] == 7
+    assert provenance["recipe_sha256"] == "e" * 64
+    card = (output / "README.md").read_text()
+    assert "tags: [robotics, offline-rl, robopolicy]" in card
+    assert "original training-code Git revision was not captured" not in card
+
+
+def test_diffusion_release_keeps_native_files_and_offline_evidence(tmp_path):
+    from safetensors.torch import save_file
+
+    from robopolicy.artifacts import sha256
+
+    root = tmp_path / "diffusion"
+    checkpoint = root / "pretrained"
+    checkpoint.mkdir(parents=True)
+    save_file({"test.weight": torch.ones(2)}, checkpoint / "model.safetensors")
+    write_json(checkpoint / "config.json", {"type": "diffusion", "device": "cpu"})
+    write_json(checkpoint / "train_config.json", {"steps": 2})
+    write_json(
+        root / "external-checkpoint.json",
+        {
+            "format": "lerobot-pretrained",
+            "checkpoint": "pretrained",
+            "policy_type": "diffusion",
+            "backend_version": "0.7.0",
+            "language_conditioned": False,
+            "dataset": {"repo_id": "example/data", "revision": "a" * 40, "license": "apache-2.0"},
+            "files": {p.name: sha256(p) for p in checkpoint.iterdir()},
+        },
+    )
+    evidence = tmp_path / "evidence.json"
+    write_json(
+        evidence,
+        {
+            "schema": "robopolicy-public-data-validation-v1",
+            "model_sha256": sha256(checkpoint / "model.safetensors"),
+            "train_episodes": [0],
+            "validation_episodes": [1],
+            "dataset": "example/data",
+            "revision": "a" * 40,
+            "steps": 2,
+            "validation": [{"step": 2, "native_eval_loss": 1.1}],
+            "evaluation_unit": "Held-out diffusion denoising objective",
+        },
+    )
+    output = tmp_path / "release"
+    prepare((root, evidence), output)
+    assert verify_release(output)["workbench_status"] == "unpaired"
+    report = read_json(output / "results/evaluation.json")
+    assert report["metrics"]["physical_success_rate"] is None
+    assert report["protocol"]["evaluation_unit"] == "Held-out diffusion denoising objective"
+    assert "diffusion" in read_json(output / "provenance.json")["scope"]
+    assert not (output / "train_config.json").exists()

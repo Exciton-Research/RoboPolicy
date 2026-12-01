@@ -11,6 +11,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from .artifacts import read_json, relative_file, sha256, write_json
+from .training import code_identity, describe_recipe, recipe_identity
 
 
 def recipes():
@@ -28,6 +29,32 @@ def load_recipe(name):
         raise ValueError("Choose a built-in recipe or a robopolicy-upstream-recipe-v1 JSON file")
     if recipe.get("backend") not in {"lerobot", "robomimic"}:
         raise ValueError("Unsupported upstream training backend")
+    config = recipe.get("config")
+    if not isinstance(config, dict) or any(
+        not isinstance(recipe.get(key), str) or not recipe[key].strip()
+        for key in ("name", "backend_version", "scope")
+    ):
+        raise ValueError("Recipe needs name, backend_version, scope and native config")
+    if recipe["backend"] == "lerobot":
+        if not isinstance(config.get("policy"), dict) or not isinstance(
+            config["policy"].get("type"), str
+        ):
+            raise ValueError("LeRobot recipe needs a native policy type")
+        dataset = config.get("dataset")
+        fraction = dataset.get("eval_split") if isinstance(dataset, dict) else None
+        if type(fraction) not in (float, int) or not 0 < fraction < 1:
+            raise ValueError(
+                "LeRobot recipe needs a held-out episode fraction between zero and one"
+            )
+        steps = config.get("steps")
+    else:
+        if not isinstance(config.get("algo_name"), str) or not isinstance(
+            config.get("train"), dict
+        ):
+            raise ValueError("robomimic recipe needs a native algorithm and train config")
+        steps = recipe.get("steps")
+    if type(steps) is not int or steps < 1:
+        raise ValueError("Recipe needs a positive native training step count")
     return recipe
 
 
@@ -47,11 +74,25 @@ def verified_source(path):
 
 
 def train_upstream(
-    recipe, dataset, output, *, python=None, steps=None, batch_size=None, init_release=None
+    recipe,
+    dataset,
+    output,
+    *,
+    python=None,
+    steps=None,
+    batch_size=None,
+    init_release=None,
+    seed=None,
+    device=None,
+    dry_run=False,
 ):
     definition = load_recipe(recipe)
     if any(v is not None and (type(v) is not int or v < 1) for v in (steps, batch_size)):
         raise ValueError("Use positive integer steps and batch size")
+    if seed is not None and (type(seed) is not int or not 0 <= seed < 2**32):
+        raise ValueError("Use an integer training seed between 0 and 2^32-1")
+    if device is not None and device not in {"cpu", "cuda", "auto"}:
+        raise ValueError("Choose auto, cpu or cuda for training")
     root, source, source_hash = verified_source(dataset)
     if source["format"] != definition["backend"]:
         raise ValueError("Recipe backend and dataset format differ")
@@ -81,17 +122,20 @@ def train_upstream(
             "mode": "fine-tune weights with a new optimizer; not training-state resume",
         }
     output = Path(output).expanduser().absolute()
-    output.mkdir(parents=True, exist_ok=False)
+    if output.exists():
+        raise ValueError("Training outputs are immutable; choose a fresh output directory")
     request = {
         "recipe": definition,
         "dataset": str(root),
         "source": source,
         "source_manifest_sha256": source_hash,
         "output": str(output),
-        "overrides": {"steps": steps, "batch_size": batch_size},
+        "overrides": {"steps": steps, "batch_size": batch_size, "seed": seed, "device": device},
         "initialization": initialization,
+        "recipe_sha256": recipe_identity(definition),
+        "training_code": code_identity(),
+        "policy": describe_recipe(definition),
     }
-    write_json(output / "request.json", request)
     command = [
         str(Path(python or sys.executable).expanduser().absolute()),
         "-u",
@@ -100,6 +144,16 @@ def train_upstream(
         "--request",
         str(output / "request.json"),
     ]
+    if dry_run:
+        return {
+            "schema": "robopolicy-training-plan-v1",
+            "dry_run": True,
+            "request": request,
+            "command": command,
+            "scope": "Recipe/data/provenance preflight only; native runtime and execution checks occur in the selected backend.",
+        }
+    output.mkdir(parents=True, exist_ok=False)
+    write_json(output / "request.json", request)
     status = {
         "schema": "robopolicy-upstream-run-v1",
         "status": "running",
@@ -107,6 +161,9 @@ def train_upstream(
         "backend": definition["backend"],
         "source_manifest_sha256": source_hash,
         "initialization": initialization,
+        "recipe_sha256": request["recipe_sha256"],
+        "training_code": request["training_code"],
+        "policy": request["policy"],
     }
     write_json(output / "run.json", status)
     started = time.monotonic()

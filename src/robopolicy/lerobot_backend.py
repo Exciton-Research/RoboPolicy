@@ -1,6 +1,7 @@
 """Optional LeRobot backend. Uses native configs, trainer, processors and checkpoints."""
 
 import argparse
+import copy
 import importlib.metadata
 import math
 import os
@@ -13,6 +14,7 @@ import numpy as np
 
 from .artifacts import read_json, sha256, write_json
 from .finetune import check_lerobot_contract, lineage, parent_release
+from .training import resolve_device
 
 
 def episode_split(rows, selected, fraction):
@@ -107,12 +109,14 @@ def prepare_dataset(source, output, *, selected=None, fraction=0.2):
 
 
 def run(request):
+    import torch
+
     version = importlib.metadata.version("lerobot")
     recipe = request["recipe"]
     if version != recipe["backend_version"]:
         raise ValueError(f"Recipe requires LeRobot {recipe['backend_version']}, found {version}")
     root = Path(request["output"])
-    config = recipe["config"]
+    config = copy.deepcopy(recipe["config"])
     parent = parent_release(request)
     if parent:
         check_lerobot_contract(parent, request["source"], config["policy"])
@@ -120,6 +124,13 @@ def run(request):
     for key in ("steps", "batch_size"):
         if overrides[key] is not None:
             config[key] = overrides[key]
+    if overrides.get("seed") is not None:
+        config["seed"] = overrides["seed"]
+    config["policy"]["device"] = resolve_device(
+        overrides.get("device"),
+        config["policy"].get("device", "auto"),
+        cuda_available=torch.cuda.is_available(),
+    )
     split = prepare_dataset(
         request["dataset"],
         root / "prepared-dataset",
@@ -186,6 +197,10 @@ def run(request):
         },
         "source_manifest_sha256": request["source_manifest_sha256"],
         "initialization": lineage(request),
+        "recipe_sha256": request.get("recipe_sha256"),
+        "training_code": request.get("training_code"),
+        "training_seed": config["seed"],
+        "training_device": config["policy"]["device"],
         "split": split,
         "files": {
             file.relative_to(checkpoint).as_posix(): sha256(file)
@@ -201,6 +216,8 @@ def run(request):
             "status": "completed",
             "checkpoint": metadata["checkpoint"],
             "steps": config["steps"],
+            "seed": config["seed"],
+            "device": config["policy"]["device"],
             "scope": "Public-data offline training; no physical task success is claimed.",
         },
     )
