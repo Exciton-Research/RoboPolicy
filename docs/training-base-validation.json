@@ -1,0 +1,165 @@
+{
+  "schema": "robopolicy-training-base-validation-v1",
+  "date": "2026-12-01",
+  "scope": "Engineering checks for additional robot-policy training paths. Two optimizer updates do not establish trained competence, algorithm superiority, language following or real-robot safety.",
+  "training": [
+    {
+      "recipe": "bc-mlp-lift",
+      "backend": "robomimic",
+      "backend_version": "0.5.0",
+      "dataset": "amandlek/robomimic",
+      "dataset_revision": "74fa018461f479cd9fd15b924a16103012096203",
+      "source_manifest_sha256": "1e6f5662b7470c39aca6f3c34ca60c2ad31ce45931265cf429fc92cef03ee2f9",
+      "recipe_sha256": "9a04daa8b145c46aeb847f3c7f3b0705663168c5587b943f8922a3400bc6f096",
+      "training_code": {
+        "package_version": "0.4.0",
+        "source_sha256": "0eea7c6c2a9e6f1b245afd0a0af83e53ad8b3aec7e85a18ced5c4f3ab7585a15",
+        "git_revision": "da2d48b84cec5e1294da3735639c32ec7bf2d3b9",
+        "git_dirty": true
+      },
+      "steps": 2,
+      "batch_size": 4,
+      "seed": 7,
+      "device": "cpu",
+      "train_episodes": 180,
+      "validation_episodes": 20,
+      "checkpoint_sha256": "3bbdd2e0a9d60b4e170af99ac6aa41a0c3a685a6143fbac0b1fed9f64dafff81",
+      "simulation": {
+        "reset_seeds": [
+          300000,
+          300001
+        ],
+        "step_cap": 20,
+        "successes": 0,
+        "trials": 2,
+        "scope": "20-step loading/control checks after two updates; no task performance comparison."
+      }
+    },
+    {
+      "recipe": "iql-lift",
+      "backend": "robomimic",
+      "backend_version": "0.5.0",
+      "dataset": "amandlek/robomimic",
+      "dataset_revision": "74fa018461f479cd9fd15b924a16103012096203",
+      "source_manifest_sha256": "1e6f5662b7470c39aca6f3c34ca60c2ad31ce45931265cf429fc92cef03ee2f9",
+      "recipe_sha256": "fa73bf3619b0246b836486c040df33f9e3ffe2fb93d7a51d365ffa5ee31bd318",
+      "training_code": {
+        "package_version": "0.4.0",
+        "source_sha256": "0eea7c6c2a9e6f1b245afd0a0af83e53ad8b3aec7e85a18ced5c4f3ab7585a15",
+        "git_revision": "da2d48b84cec5e1294da3735639c32ec7bf2d3b9",
+        "git_dirty": true
+      },
+      "steps": 2,
+      "batch_size": 4,
+      "seed": 7,
+      "device": "cpu",
+      "train_episodes": 180,
+      "validation_episodes": 20,
+      "checkpoint_sha256": "e2308f302c014aaa659975d77f4cfd09ef6d6981420f0e02ca84a0eadc84200c",
+      "simulation": {
+        "reset_seeds": [
+          300000,
+          300001
+        ],
+        "step_cap": 20,
+        "successes": 0,
+        "trials": 2,
+        "scope": "20-step loading/control checks after two updates; no task performance comparison."
+      }
+    },
+    {
+      "recipe": "diffusion-so100",
+      "backend": "lerobot",
+      "backend_version": "0.7.0",
+      "dataset": "lerobot/svla_so100_pickplace",
+      "dataset_revision": "728583b5eaf9e739a7f119e2def466fa1d552402",
+      "source_manifest_sha256": "1da045dd165f364989752220e33c589a805241e2fe4cfe8393d35aff5a277cdf",
+      "recipe_sha256": "11ace208423880932daa43e3e8d5949e0c68438fea2de7cd8c1cfe52d43aee6f",
+      "training_code": {
+        "package_version": "0.5.0",
+        "source_sha256": "d467b20bd7242d3ff3ccc6c3d7c780f3b163af076f9214a24c8cf50d614e9dc8",
+        "git_revision": "2e153c4bc9872d84b15e9f2653575fd4108263b6",
+        "git_dirty": true
+      },
+      "steps": 2,
+      "batch_size": 2,
+      "seed": 7,
+      "device": "cpu",
+      "train_episodes": 40,
+      "validation_episodes": 10,
+      "checkpoint_sha256": "cc972b673f8a1b780b7ed980dd8e8735d4ec23385028545ccd5fa37f4207680a",
+      "smoke_recipe_changes": {
+        "eval_steps": 2,
+        "max_eval_samples": 4,
+        "save_freq": 2,
+        "log_freq": 1
+      },
+      "offline_validation": [
+        {
+          "step": 2,
+          "native_eval_loss": 1.269
+        }
+      ],
+      "inference": {
+        "policy_type": "diffusion",
+        "processors_reloaded": true,
+        "finite_actions": true,
+        "action_shape": [
+          1,
+          6
+        ],
+        "scope": "Native pretrained inference on zero-valued shape-correct inputs; no robot task evaluation."
+      },
+      "scope": "Held-out denoising objective rounded by native log to four decimal places; no simulator/controller mapping or physical success measured."
+    }
+  ],
+  "iql_portable_inference": {
+    "algorithm": "iql",
+    "tensor_count": 38,
+    "all_native_tensors_identical": true,
+    "native_and_portable_actions_identical": true,
+    "action_shape": [
+      7
+    ],
+    "finite_actions": true
+  },
+  "iql_workbench_loader": "NativePolicy initialized from the portable inference release using robogogogo source and the independent SDK; no robopolicy imports required by that loader.",
+  "releases": {
+    "bc-mlp-lift-smoke": {
+      "release_sha256": "dd1f6e81b53cf1cb06a08daf94ac1cdf74fbf26ad3eb58deefc948ed9c089013",
+      "workbench_status": "supported"
+    },
+    "iql-lift-smoke": {
+      "release_sha256": "78b443f6a3f9b17a28daf162b7c5d0d497208a7b7f14b5e99b09837e9778e355",
+      "workbench_status": "supported"
+    },
+    "diffusion-so100-smoke": {
+      "release_sha256": "b9b1813d56ae068fe15405437c9eb56aca3173cf36b832dfd2817bd61556e74b",
+      "workbench_status": "unpaired"
+    }
+  },
+  "iql_workbench_package": {
+    "id": "robopolicy/iql-lift-smoke",
+    "version": "0.1.0",
+    "manifest_sha256": "2afb0086c4e9de819049c6aa6782774ebff07e7a5d2d175710588e27ac4affe2",
+    "archive_sha256": "2325040c2c1a8ba5f15db6e7f8edb9d9e9aa9739a7277cc411fc38a1dcef3b34",
+    "installed_and_compiled": true,
+    "workflow_nodes": 5,
+    "recorded_evaluation_cap": 20,
+    "scope": "Package installation and workflow compilation; no additional evaluation trials."
+  },
+  "software_checks": {
+    "pytest": {
+      "scope": "training, upstream, releases, fine-tuning, packages, release Hub and native interoperability suites",
+      "passed": 42,
+      "skipped": 1,
+      "skip_reason": "pyarrow absent in the core test environment; native LeRobot training exercised real preparation separately"
+    },
+    "ruff": "passed",
+    "wheel_and_sdist": "built version 0.5.0",
+    "wheel_catalog_without_native_frameworks": "passed in a fresh environment with no dependencies installed",
+    "dry_run": "Real IQL recipe and verified data planned without creating the requested output directory",
+    "lerobot_dependency_check": "pip check passed after adding native diffusion extra",
+    "optional_dependencies_added": "LeRobot diffusion extra; validation used diffusers 0.39.0"
+  }
+}

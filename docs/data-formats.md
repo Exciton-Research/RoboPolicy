@@ -26,7 +26,8 @@ optimizer state and caches remain in ignored local `runs/`.
 
 | Artifact | Files/schema and suggested location | Consumer |
 |---|---|---|
-| Downloaded public dataset | `runs/datasets/<name>/dataset-source.json` (`robopolicy-dataset-source-v1`) with native files in `data/`; immutable revision/license/file hashes | `robopolicy upstream train --dataset runs/datasets/<name>`; preserves native LeRobot or robomimic HDF5 |
+| Downloaded public dataset | `runs/datasets/<name>/dataset-source.json` (`robopolicy-dataset-source-v1`) with native files in `data/`; immutable revision/license/file hashes | `robopolicy train --recipe <recipe> --dataset runs/datasets/<name>`; preserves native LeRobot or robomimic HDF5 |
+| Recipe catalog / dry-run plan | CLI JSON (`robopolicy-training-catalog-v1` / `robopolicy-training-plan-v1`); stdout, optionally save outside the chosen run directory | Recipe selection / preflight; not a checkpoint or package |
 | Native training run | `runs/training/<name>/request.json`, `run.json` (`robopolicy-upstream-run-v1`), `external-checkpoint.json`, native configs/checkpoint | Native framework tools, evaluation, then `release prepare`; not a package directory |
 | GoalBC dataset | `runs/color-reach/data/dataset.json` (`robopolicy-dataset-v1`) and `episodes/` archives | `robopolicy train`; source/goal/layout splits remain recorded |
 | GoalBC resumable checkpoint | `runs/color-reach/train/checkpoints/step-.../artifact.json` (`robopolicy-artifact-v1`), `config.json`, `processor.json`, `environment.json`, weights and training state | `train --resume`, `evaluate`, or `export-workflow` for its bounded ColorReach task; not a native release export |
@@ -41,6 +42,10 @@ It records robot/state/action/camera meaning and source episode hashes. Numeric
 shape agreement alone is not a compatible controller or embodiment. Training
 profiles currently require their declared dataset/recipe contracts; this does not
 add a universal trainer for every workbench dataset or policy family.
+
+Native recipe runs capture source/recipe digests, actual seed/device and episode
+splits. The [training-base guide](training-base.md) documents these records and
+the common `train --recipe` interface.
 
 ## Export a directly installable ZIP
 
@@ -96,7 +101,7 @@ it neither scans training runs nor fetches missing dependencies. Bundle import
 rejects a conflict or invalid graph before publishing any new component.
 
 The current native release converter supports verified robomimic pairings. A
-SO-100 ACT release remains unpaired until a matching simulator/controller is
-verified. GoalBC retains its local process workflow route. Unsupported releases
+SO-100 ACT or Diffusion release remains unpaired until a matching simulator and
+controller are verified. GoalBC retains its local process workflow route. Unsupported releases
 fail explicitly, leaving no partial ZIP/directory. Package installation and replay
 do not create additional independent evaluation trials or inherit a parent's score.

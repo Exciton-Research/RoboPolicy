@@ -15,8 +15,8 @@ robopolicy release prepare --artifact runs/lift-trained \
 robopolicy release verify --release runs/releases/bcrnn-robomimic-lift/0.1.0
 ```
 
-The first packager supports original robomimic BC-family and LeRobot ACT training artifacts
-and the project's Apache-2.0 weights license. Weights licensing is explicit;
+The packager supports original robomimic BC-family / IQL and LeRobot ACT / Diffusion
+training artifacts and the project's Apache-2.0 weights license. Weights licensing is explicit;
 dataset/framework licenses are recorded separately. Model names must describe
 their actual capability: for example `bcrnn-robomimic-lift` and
 `act-so100-pickplace-smoke`, rather than a general VLA claim.
@@ -47,10 +47,12 @@ simulation versions agree. It rejects training-host paths in published text,
 modified/unlisted files and unsupported release contents. It creates a new
 directory atomically. Original checkpoints and run directories are preserved.
 
-The current training runs did not capture an exact training-code Git revision;
-that gap is stated in the cards instead of assigning a revision after the fact.
-The public-data revision, full native hyperparameters, weights hashes and runtime
-versions are available. Pin code revisions for future training runs as well.
+New native training runs capture a training source digest, Git revision/dirty state
+when available, recipe digest, seed and device. Releases preserve those fields.
+Historical runs without a captured training-code revision retain that limitation
+in their cards; no revision is assigned after the fact. Public-data revisions,
+native hyperparameters, weight hashes and runtime versions remain available.
+See [training provenance](training-base.md#data-provenance-and-outputs).
 
 ## Keep three kinds of evidence separate
 

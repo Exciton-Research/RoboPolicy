@@ -1,7 +1,9 @@
 # robopolicy
 
-Open-source robot policy learning, with recorded data, explicit model inputs,
-portable checkpoints and physical closed-loop evaluation.
+An open-source training base for robot policies: state-based behavior cloning,
+vision-based imitation, offline reinforcement learning and a bounded
+language-conditioned reference example. Models share explicit data provenance,
+portable releases and evaluation routes.
 
 **Use public datasets and established training frameworks independently of any
 simulator.** robopolicy preserves native data formats, configs and checkpoints,
@@ -18,12 +20,17 @@ file hashes and a size budget. [Public-data guide](docs/public-data.md).
 public SO-100 demonstrations with held-out episodes and training-only numeric
 normalization. The resulting checkpoint works with upstream LeRobot tools.
 
-Two upstream learning paths are implemented:
+Two native training backends are implemented:
 
 | Path | What works | Guide |
 |---|---|---|
-| LeRobot | Public SO-100 data → ACT training → native checkpoint and offline validation | [Public data](docs/public-data.md) |
-| robomimic | Public Lift data → BC-RNN → native physical evaluation; import external checkpoints | [Manipulation and interoperability](docs/robomimic.md) |
+| LeRobot | SO-100 data → ACT or Diffusion → native inference and offline validation | [Public data](docs/public-data.md) |
+| robomimic | Lift data → BC, BC-RNN or IQL → native physical evaluation and portable releases | [Manipulation and interoperability](docs/robomimic.md) |
+
+See the [training-base guide](docs/training-base.md) for model families, a unified
+`robopolicy train --recipe ...` command, seed/device controls and provenance.
+`robopolicy policies` lists available recipes and their scope. Pretrained VLA
+fine-tuning and online RL are future integrations.
 
 ```sh
 make setup-lerobot PYTHON=python3.12 TORCH=cu126
