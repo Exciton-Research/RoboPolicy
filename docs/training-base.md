@@ -18,12 +18,14 @@ native training framework.
 | `iql-lift` | IQL offline reinforcement learning / privileged state, native rewards and terminal flags | robomimic 0.5.0 | Native Lift evaluation; same release route; no improved-return claim |
 | `act-so100` | Action chunking imitation / RGB + robot state | LeRobot 0.7.0 | Native inference and held-out prediction; no verified simulator binding |
 | `diffusion-so100` | Diffusion imitation / RGB + robot state | LeRobot 0.7.0 | Native inference and held-out prediction; no verified simulator binding |
+| `smolvla-so100` | Pretrained VLA fine-tuning / RGB + robot state + task text | LeRobot 0.7.0 + optional VLA dependencies | Native held-out prediction and portable assets; no verified simulator binding |
 | `goalbc-color-reach` | Bounded language-conditioned BC / RGB + state + instruction tokens | robopolicy reference model | Paired physical ColorReach evaluation; exactly two known instructions |
 
-The first five recipes do not consume language. Task text in a dataset does not
+The first five recipes do not consume language. SmolVLA consumes task text. Task text in a dataset does not
 make a policy language-conditioned. GoalBC is a small reference example, not a
-pretrained VLA. Larger pretrained VLA fine-tuning and online RL remain future
-integrations. An upstream framework offering an architecture does not establish
+pretrained VLA. SmolVLA pretrained adaptation is available through a pinned public-model path;
+see [public data and reproduction](public-reproduction.md). Broader controlled VLA
+evaluation and online RL remain future work. An upstream framework offering an architecture does not establish
 that robopolicy has validated its training, processors, evaluation and export.
 
 The native backends retain their own algorithm implementations:
@@ -116,7 +118,7 @@ For a Lift artifact, use native evaluation on fresh reset seeds:
 Then use `release prepare` with the checkpoint-bound evidence and `release package`
 with the SDK extra to export a verified robogogogo package. See [publishing](publishing.md).
 BC and IQL use their native inference networks and the existing explicit Lift
-controller contract. ACT and diffusion exports remain unpaired until a simulator
+controller contract. ACT, diffusion and SmolVLA exports remain unpaired until a simulator
 and controller mapping is verified; use native LeRobot inference meanwhile.
 Offline prediction objectives, short training checks, physical task success and
 instruction-following evidence are separate measurements. Compare algorithms

@@ -27,11 +27,13 @@ optimizer state and caches remain in ignored local `runs/`.
 | Artifact | Files/schema and suggested location | Consumer |
 |---|---|---|
 | Downloaded public dataset | `runs/datasets/<name>/dataset-source.json` (`robopolicy-dataset-source-v1`) with native files in `data/`; immutable revision/license/file hashes | `robopolicy train --recipe <recipe> --dataset runs/datasets/<name>`; preserves native LeRobot or robomimic HDF5 |
+| Public pretrained weights / tokenizer assets | `runs/pretrained/<name>/pretrained-source.json` (`robopolicy-pretrained-source-v1`) and native files in `data/`; exact revision, license and hashes | `train --pretrained` / `--model-assets` or `reproduce --model`; not a workbench package |
 | Recipe catalog / dry-run plan | CLI JSON (`robopolicy-training-catalog-v1` / `robopolicy-training-plan-v1`); stdout, optionally save outside the chosen run directory | Recipe selection / preflight; not a checkpoint or package |
 | Native training run | `runs/training/<name>/request.json`, `run.json` (`robopolicy-upstream-run-v1`), `external-checkpoint.json`, native configs/checkpoint | Native framework tools, evaluation, then `release prepare`; not a package directory |
 | GoalBC dataset | `runs/color-reach/data/dataset.json` (`robopolicy-dataset-v1`) and `episodes/` archives | `robopolicy train`; source/goal/layout splits remain recorded |
 | GoalBC resumable checkpoint | `runs/color-reach/train/checkpoints/step-.../artifact.json` (`robopolicy-artifact-v1`), `config.json`, `processor.json`, `environment.json`, weights and training state | `train --resume`, `evaluate`, or `export-workflow` for its bounded ColorReach task; not a native release export |
 | Evaluation evidence | `runs/evaluations/<name>/evaluation.json`; a prepared release normalizes it to `robopolicy-results-v1` | Bound to checkpoint/environment/protocol by `release prepare`; offline objectives and simulated success remain distinct |
+| Public checkpoint re-evaluation | `runs/reproductions/<name>/request.json`, `evaluation.json` (`robopolicy-reproduction-results-v1`), native result/log/video files | Published-protocol comparison, with per-seed outcomes and explicit software deviations; does not recreate training |
 | Inference release | `runs/releases/<model>/<version>/release.json` (`robopolicy-model-release-v1`), `workbench.json`, inference tensors/processors, README/license, provenance, `results/evaluation.json` | Native inference, Hub publication/download, robogogogo Models, or `release package` |
 | Portable component/workflow | `runs/packages/<name>/package.json` (`robogogogo-package-v1`) and kind-specific entry, or a ZIP with the same root inventory | robogogogo **Packages → Install**; all five package entry schemas are provided by the SDK |
 | Materialized local workflow | `runs/workflows/<name>.json` (`robogogogo-workflow-v1`) | **Workbench → Import workflow JSON**; native process/interpreter paths must remain valid |
@@ -101,7 +103,10 @@ it neither scans training runs nor fetches missing dependencies. Bundle import
 rejects a conflict or invalid graph before publishing any new component.
 
 The current native release converter supports verified robomimic pairings. A
-SO-100 ACT or Diffusion release remains unpaired until a matching simulator and
+SO-100 ACT, Diffusion or SmolVLA release remains unpaired until a matching simulator and
 controller are verified. GoalBC retains its local process workflow route. Unsupported releases
 fail explicitly, leaving no partial ZIP/directory. Package installation and replay
 do not create additional independent evaluation trials or inherit a parent's score.
+
+Pinned public model assets and the distinction between checkpoint re-evaluation
+and full training reproduction are documented in [public reproduction](public-reproduction.md).

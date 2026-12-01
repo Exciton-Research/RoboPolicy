@@ -15,7 +15,7 @@ robopolicy release prepare --artifact runs/lift-trained \
 robopolicy release verify --release runs/releases/bcrnn-robomimic-lift/0.1.0
 ```
 
-The packager supports original robomimic BC-family / IQL and LeRobot ACT / Diffusion
+The packager supports original robomimic BC-family / IQL and LeRobot ACT / Diffusion / SmolVLA
 training artifacts and the project's Apache-2.0 weights license. Weights licensing is explicit;
 dataset/framework licenses are recorded separately. Model names must describe
 their actual capability: for example `bcrnn-robomimic-lift` and
@@ -232,3 +232,8 @@ Recorded integration: the safetensors Lift release reproduced all 20 native
 trial outcomes **and step counts** through robogogogo: 19 successes, one failure.
 See [the integration record](model-release-validation.json). The same 20 seeds
 were replayed to verify interfaces; this is not 40 independent evaluations.
+
+SmolVLA exports include saved tokenizer files and pinned VLM configuration assets.
+Use `robopolicy.lerobot_backend.load_lerobot_policy` to resolve their location after
+moving a release. They remain unpaired until a simulator/controller mapping is
+verified. See [public model training and reproduction](public-reproduction.md).

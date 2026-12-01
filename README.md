@@ -1,8 +1,8 @@
 # robopolicy
 
 An open-source training base for robot policies: state-based behavior cloning,
-vision-based imitation, offline reinforcement learning and a bounded
-language-conditioned reference example. Models share explicit data provenance,
+vision-based imitation, offline reinforcement learning, pretrained VLA adaptation
+and a bounded language-conditioned reference example. Models share explicit data provenance,
 portable releases and evaluation routes.
 
 **Use public datasets and established training frameworks independently of any
@@ -24,13 +24,15 @@ Two native training backends are implemented:
 
 | Path | What works | Guide |
 |---|---|---|
-| LeRobot | SO-100 data → ACT or Diffusion → native inference and offline validation | [Public data](docs/public-data.md) |
+| LeRobot | SO-100 data → ACT, Diffusion or pretrained SmolVLA → native inference and offline validation | [Public data](docs/public-data.md) |
 | robomimic | Lift data → BC, BC-RNN or IQL → native physical evaluation and portable releases | [Manipulation and interoperability](docs/robomimic.md) |
 
 See the [training-base guide](docs/training-base.md) for model families, a unified
 `robopolicy train --recipe ...` command, seed/device controls and provenance.
-`robopolicy policies` lists available recipes and their scope. Pretrained VLA
-fine-tuning and online RL are future integrations.
+`robopolicy policies` lists available recipes and their scope. Pretrained SmolVLA
+fine-tuning and public Diffusion PushT checkpoint re-evaluation are now available;
+see [public data and reproduction](docs/public-reproduction.md). Online RL remains
+a future integration.
 
 ```sh
 make setup-lerobot PYTHON=python3.12 TORCH=cu126
@@ -182,7 +184,7 @@ instructions are expected to fail the *requested* goal; this is a control.
 See [reference validation](docs/reference-validation.md) for measured runs,
 hardware, recipe and limits.
 
-## Boundaries and extension points
+## GoalBC boundaries and extension points
 
 - Model inputs: RGB, six robot proprioceptive values, actual instruction tokens.
   Object poses, success flags and teacher information never enter the learner.
@@ -195,10 +197,10 @@ hardware, recipe and limits.
   or Sawyer just because another environment accepts numeric actions.
 - The reference loader materializes frames in memory. It targets small experiments,
   not streaming multi-terabyte datasets or distributed training.
-- Native LeRobot ACT and robomimic BC-RNN training are tested. Other models can use
-  upstream recipes but require their own validation. Larger VLA fine-tuning,
-  openpi serving and arbitrary instruction/embodiment generalization remain future
-  integrations. Existing robogogogo recordings can use its LeRobot dataset export.
+- Native ACT, Diffusion, SmolVLA, BC, BC-RNN and IQL training paths have scoped
+  validation records. SmolVLA consumes task text; controlled multi-instruction
+  task evaluation and openpi serving remain future integrations. Existing
+  robogogogo recordings can use its LeRobot dataset export.
 
 Develop with `make test lint build` after installing `--dev`. See
 [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Software is
