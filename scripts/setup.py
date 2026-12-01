@@ -18,9 +18,14 @@ def main():
     parser.add_argument(
         "--benchmarks", action="store_true", help="Add public simulator benchmarks to LeRobot"
     )
+    parser.add_argument(
+        "--libero", action="store_true", help="Add pinned LIBERO evaluation to LeRobot"
+    )
     args = parser.parse_args()
-    if (args.vla or args.benchmarks) and args.profile != "lerobot":
-        parser.error("--vla and --benchmarks require --profile lerobot")
+    if args.libero and sys.platform != "linux":
+        parser.error("The LIBERO EGL adapter currently requires Linux")
+    if (args.vla or args.benchmarks or args.libero) and args.profile != "lerobot":
+        parser.error("--vla, --benchmarks and --libero require --profile lerobot")
     if not (3, 11) <= sys.version_info[:2] < (3, 14):
         parser.error("Use Python 3.11, 3.12 or 3.13")
     if args.profile == "lerobot" and sys.version_info[:2] < (3, 12):
@@ -64,7 +69,7 @@ def main():
     package = str(root) + ("[dev]" if args.dev else "")
     if args.profile == "lerobot":
         extras = ["hub", "lerobot"]
-        extras += [name for name in ("vla", "benchmarks", "dev") if getattr(args, name)]
+        extras += [name for name in ("vla", "benchmarks", "libero", "dev") if getattr(args, name)]
         package = str(root) + "[" + ",".join(extras) + "]"
     elif args.profile == "robomimic":
         run(python, "-m", "pip", "install", "cmake>=3.22,<4")

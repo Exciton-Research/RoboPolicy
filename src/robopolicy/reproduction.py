@@ -38,15 +38,41 @@ def reproduce_benchmark(
     output,
     *,
     python=None,
-    episodes=500,
-    batch_size=50,
+    episodes=None,
+    batch_size=None,
     seed=1000,
     device="cuda",
     dry_run=False,
     tf32=True,
+    suite=None,
+    task_ids=None,
+    model_assets=None,
+    sim_assets=None,
 ):
+    if benchmark == "smolvla-libero":
+        from .libero import reproduce_libero
+
+        return reproduce_libero(
+            model,
+            output,
+            python=python,
+            episodes=episodes,
+            batch_size=batch_size,
+            seed=seed,
+            device=device,
+            dry_run=dry_run,
+            tf32=tf32,
+            suite=suite,
+            task_ids=task_ids,
+            model_assets=model_assets,
+            sim_assets=sim_assets,
+        )
     if benchmark != PUSHT_REFERENCE["id"]:
         raise ValueError("Choose the diffusion-pusht public-checkpoint benchmark")
+    if any(x is not None for x in (suite, task_ids, model_assets, sim_assets)):
+        raise ValueError("LIBERO asset/task options require --benchmark smolvla-libero")
+    episodes = 500 if episodes is None else episodes
+    batch_size = 50 if batch_size is None else batch_size
     if any(type(x) is not int or x < 1 for x in (episodes, batch_size)) or batch_size > episodes:
         raise ValueError("Choose positive episode/batch counts with batch size <= episodes")
     if type(seed) is not int or not 0 <= seed < 2**32 - episodes:

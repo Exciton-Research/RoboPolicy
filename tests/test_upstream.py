@@ -142,3 +142,51 @@ def test_log_writer_failure_becomes_a_failed_run_not_a_stalled_pipe(tmp_path, mo
             tmp_path, [sys.executable, "-c", 'print("native output")'], {"status": "running"}
         )
     assert read_json(tmp_path / "run.json")["status"] == "failed"
+
+
+def test_frame_tasks_recover_missing_episode_metadata_and_split_each_task(tmp_path):
+    pa = pytest.importorskip("pyarrow")
+    pq = pytest.importorskip("pyarrow.parquet")
+    root = tmp_path / "source"
+    (root / "meta/episodes").mkdir(parents=True)
+    (root / "data").mkdir()
+    write_json(
+        root / "meta/info.json",
+        {
+            "codebase_version": "v3.0",
+            "features": {"action": {"dtype": "float32"}, "observation.state": {"dtype": "float32"}},
+        },
+    )
+    write_json(root / "meta/stats.json", {})
+    import pandas as pd
+
+    pq.write_table(
+        pa.Table.from_pandas(pd.DataFrame({"task_index": [0, 1]}, index=["task zero", "task one"])),
+        root / "meta/tasks.parquet",
+    )
+    pq.write_table(
+        pa.Table.from_pylist([{"episode_index": i} for i in range(6)]),
+        root / "meta/episodes/episodes.parquet",
+    )
+    pq.write_table(
+        pa.Table.from_pylist(
+            [
+                {
+                    "episode_index": i,
+                    "task_index": i // 3,
+                    "action": [float(i)],
+                    "observation.state": [float(i)],
+                }
+                for i in range(6)
+            ]
+        ),
+        root / "data/data.parquet",
+    )
+    report = prepare_dataset(root, tmp_path / "prepared")
+    assert report["train_episodes"] == [0, 1, 3, 4]
+    assert report["validation_episodes"] == [2, 5]
+    assert read_json(tmp_path / "prepared/meta/stats.json")["action"]["mean"] == [2.0]
+    prepared = pq.read_table(tmp_path / "prepared/meta/episodes/episodes.parquet")
+    assert prepared["tasks"].to_pylist() == [["task zero"]] * 3 + [["task one"]] * 3
+    assert "tasks" not in pq.read_schema(root / "meta/episodes/episodes.parquet").names
+    assert "meta/episodes/episodes.parquet" in report["derived_episode_metadata"]

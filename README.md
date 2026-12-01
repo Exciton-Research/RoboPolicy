@@ -24,7 +24,7 @@ Two native training backends are implemented:
 
 | Path | What works | Guide |
 |---|---|---|
-| LeRobot | SO-100 data → ACT, Diffusion or pretrained SmolVLA → native inference and offline validation | [Public data](docs/public-data.md) |
+| LeRobot | SO-100/LIBERO data → ACT, Diffusion or pretrained SmolVLA → native inference and validation | [Public data](docs/public-data.md) |
 | robomimic | Lift data → BC, BC-RNN or IQL → native physical evaluation and portable releases | [Manipulation and interoperability](docs/robomimic.md) |
 
 See the [training-base guide](docs/training-base.md) for model families, a unified
@@ -33,6 +33,10 @@ See the [training-base guide](docs/training-base.md) for model families, a unifi
 fine-tuning and public Diffusion PushT checkpoint re-evaluation are now available;
 see [public data and reproduction](docs/public-reproduction.md). Online RL remains
 a future integration.
+
+[LIBERO multi-task training and simulation](docs/libero.md) adds pinned public
+demonstrations and assets, a SmolVLA adaptation recipe, and native evaluation
+across spatial, object, goal and long-horizon suites.
 
 ```sh
 make setup-lerobot PYTHON=python3.12 TORCH=cu126

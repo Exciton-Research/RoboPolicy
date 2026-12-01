@@ -244,7 +244,7 @@ def _prepare_lerobot(artifact, output):
         {
             "schema": "robopolicy-workbench-link-v1",
             "status": "unpaired",
-            "reason": "No verified simulator/controller mapping for this checkpoint. Use native LeRobot inference.",
+            "reason": "No verified robogogogo runtime adapter for this checkpoint. Use native LeRobot tools.",
         },
     )
 

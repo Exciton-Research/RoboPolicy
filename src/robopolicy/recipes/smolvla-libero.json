@@ -1,0 +1,51 @@
+{
+  "schema": "robopolicy-upstream-recipe-v1",
+  "name": "Pretrained SmolVLA adaptation on public multi-task LIBERO demonstrations",
+  "backend": "lerobot",
+  "backend_version": "0.7.0",
+  "dataset_repo": "lerobot/libero",
+  "scope": "Multi-task language-conditioned adaptation from SmolVLA base. Episode-held-out prediction validates the training path; simulator task success requires separate evaluation. This recipe is not a paper reproduction.",
+  "config": {
+    "dataset": {
+      "video_backend": "pyav",
+      "eval_split": 0.2
+    },
+    "policy": {
+      "type": "smolvla",
+      "device": "cuda",
+      "push_to_hub": false,
+      "load_vlm_weights": false,
+      "input_features": {},
+      "output_features": {},
+      "freeze_vision_encoder": true,
+      "train_expert_only": true,
+      "train_state_proj": true
+    },
+    "steps": 20000,
+    "batch_size": 4,
+    "seed": 0,
+    "num_workers": 0,
+    "persistent_workers": false,
+    "eval_steps": 500,
+    "max_eval_samples": 32,
+    "save_freq": 1000,
+    "log_freq": 25,
+    "env_eval_freq": 0,
+    "trackio": {
+      "enable": false
+    },
+    "rename_map": {
+      "observation.images.image": "observation.images.camera1",
+      "observation.images.image2": "observation.images.camera2"
+    }
+  },
+  "pretrained": {
+    "repo_id": "lerobot/smolvla_base",
+    "revision": "5e8d12a6e2975b0e5e5fce7c8caf47c371d257b6"
+  },
+  "model_assets": {
+    "repo_id": "HuggingFaceTB/SmolVLM2-500M-Video-Instruct",
+    "revision": "4cde9d208e19519c36917aa170fffc7e381aa0ad"
+  },
+  "dataset_revision": "a1aaacb7f6cd6ee5fb43120f673cebb0cfea7dd4"
+}

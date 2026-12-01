@@ -34,7 +34,7 @@ def episode_split(rows, selected, fraction):
     groups = {}
     for index in selected:
         tasks = by_id[index]["tasks"]
-        groups.setdefault(tasks[0] if tasks else "", []).append(index)
+        groups.setdefault(tuple(sorted(tasks)), []).append(index)
     train, validation = [], []
     for episodes in groups.values():
         count = math.ceil(len(episodes) * fraction)
@@ -56,7 +56,30 @@ def prepare_dataset(source, output, *, selected=None, fraction=0.2):
         raise ValueError("The training-view adapter currently requires LeRobot v3.0 datasets")
     rows = []
     for file in sorted((source / "meta/episodes").rglob("*.parquet")):
-        rows.extend(pq.read_table(file, columns=["episode_index", "tasks"]).to_pylist())
+        columns = pq.read_schema(file).names
+        rows.extend(
+            pq.read_table(
+                file, columns=["episode_index"] + (["tasks"] if "tasks" in columns else [])
+            ).to_pylist()
+        )
+    # Some converted v3 datasets omit episode.tasks. Recover exact task groups
+    # from native frame task_index values rather than treating all tasks as one.
+    recovered_tasks = any("tasks" not in row for row in rows)
+    if recovered_tasks:
+        task_table = pq.read_table(source / "meta/tasks.parquet").to_pandas()
+        task_names = {int(row["task_index"]): name for name, row in task_table.iterrows()}
+        if any(not isinstance(name, str) or not name for name in task_names.values()):
+            raise ValueError("Native task table must map task indices to instruction strings")
+        groups = {}
+        for file in sorted((source / "data").rglob("*.parquet")):
+            table = pq.read_table(file, columns=["episode_index", "task_index"])
+            for row in table.to_pylist():
+                groups.setdefault(row["episode_index"], set()).add(row["task_index"])
+        for row in rows:
+            if "tasks" not in row:
+                if not groups.get(row["episode_index"]):
+                    raise ValueError("Episode has no native task assignment")
+                row["tasks"] = [task_names[i] for i in sorted(groups[row["episode_index"]])]
     selected, train, validation = episode_split(rows, selected, fraction)
     keys = [
         name
@@ -87,6 +110,8 @@ def prepare_dataset(source, output, *, selected=None, fraction=0.2):
             },
         }
     output.mkdir(parents=True, exist_ok=False)
+    episode_tasks = {row["episode_index"]: row["tasks"] for row in rows}
+    derived_metadata = {}
     for file in source.rglob("*"):
         relative = file.relative_to(source)
         if (
@@ -97,6 +122,23 @@ def prepare_dataset(source, output, *, selected=None, fraction=0.2):
             continue
         target = output / relative
         target.parent.mkdir(parents=True, exist_ok=True)
+        if (
+            recovered_tasks
+            and relative.parts[:2] == ("meta", "episodes")
+            and file.suffix == ".parquet"
+        ):
+            table = pq.read_table(file)
+            if "tasks" not in table.column_names:
+                table = table.append_column(
+                    "tasks",
+                    pa.array(
+                        [episode_tasks[i] for i in table["episode_index"].to_pylist()],
+                        type=pa.list_(pa.string()),
+                    ),
+                )
+                pq.write_table(table, target)
+                derived_metadata[relative.as_posix()] = sha256(target)
+                continue
         try:
             os.link(file, target)
         except OSError:
@@ -110,6 +152,7 @@ def prepare_dataset(source, output, *, selected=None, fraction=0.2):
         "numeric_features": keys,
         "training_transitions": len(arrays["action"]),
         "training_stats_sha256": sha256(output / "meta/stats.json"),
+        "derived_episode_metadata": derived_metadata,
     }
     write_json(output.parent / "split.json", report)
     return report

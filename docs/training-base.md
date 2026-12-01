@@ -18,6 +18,7 @@ native training framework.
 | `iql-lift` | IQL offline reinforcement learning / privileged state, native rewards and terminal flags | robomimic 0.5.0 | Native Lift evaluation; same release route; no improved-return claim |
 | `act-so100` | Action chunking imitation / RGB + robot state | LeRobot 0.7.0 | Native inference and held-out prediction; no verified simulator binding |
 | `diffusion-so100` | Diffusion imitation / RGB + robot state | LeRobot 0.7.0 | Native inference and held-out prediction; no verified simulator binding |
+| `smolvla-libero` | Multi-task pretrained VLA adaptation / RGB + state + task text | LeRobot 0.7.0 + VLA; separate LIBERO extra for simulation | Native held-out prediction; pinned public checkpoint simulation via [LIBERO](libero.md) |
 | `smolvla-so100` | Pretrained VLA fine-tuning / RGB + robot state + task text | LeRobot 0.7.0 + optional VLA dependencies | Native held-out prediction and portable assets; no verified simulator binding |
 | `goalbc-color-reach` | Bounded language-conditioned BC / RGB + state + instruction tokens | robopolicy reference model | Paired physical ColorReach evaluation; exactly two known instructions |
 

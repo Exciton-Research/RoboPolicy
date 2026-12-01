@@ -33,6 +33,7 @@ optimizer state and caches remain in ignored local `runs/`.
 | GoalBC dataset | `runs/color-reach/data/dataset.json` (`robopolicy-dataset-v1`) and `episodes/` archives | `robopolicy train`; source/goal/layout splits remain recorded |
 | GoalBC resumable checkpoint | `runs/color-reach/train/checkpoints/step-.../artifact.json` (`robopolicy-artifact-v1`), `config.json`, `processor.json`, `environment.json`, weights and training state | `train --resume`, `evaluate`, or `export-workflow` for its bounded ColorReach task; not a native release export |
 | Evaluation evidence | `runs/evaluations/<name>/evaluation.json`; a prepared release normalizes it to `robopolicy-results-v1` | Bound to checkpoint/environment/protocol by `release prepare`; offline objectives and simulated success remain distinct |
+| Simulator asset snapshot | `runs/simulator-assets/libero/simulator-assets.json` (`robopolicy-simulator-assets-v1`), meshes/textures in `data/`; pinned source and file hashes | `reproduce --benchmark smolvla-libero --sim-assets`; separate from demonstrations and SDK packages |
 | Public checkpoint re-evaluation | `runs/reproductions/<name>/request.json`, `evaluation.json` (`robopolicy-reproduction-results-v1`), native result/log/video files | Published-protocol comparison, with per-seed outcomes and explicit software deviations; does not recreate training |
 | Inference release | `runs/releases/<model>/<version>/release.json` (`robopolicy-model-release-v1`), `workbench.json`, inference tensors/processors, README/license, provenance, `results/evaluation.json` | Native inference, Hub publication/download, robogogogo Models, or `release package` |
 | Portable component/workflow | `runs/packages/<name>/package.json` (`robogogogo-package-v1`) and kind-specific entry, or a ZIP with the same root inventory | robogogogo **Packages → Install**; all five package entry schemas are provided by the SDK |
@@ -110,3 +111,6 @@ do not create additional independent evaluation trials or inherit a parent's sco
 
 Pinned public model assets and the distinction between checkpoint re-evaluation
 and full training reproduction are documented in [public reproduction](public-reproduction.md).
+
+LIBERO state/action/camera conventions and run-local initial-state storage are
+documented in [the LIBERO guide](libero.md).

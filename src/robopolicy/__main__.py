@@ -14,10 +14,24 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("formats", help="Show shared data formats, storage locations and import routes")
     sub.add_parser("policies", help="List policy families, training recipes and their scope")
+    p = sub.add_parser("assets", help="Inspect/download pinned simulator meshes and textures")
+    assets = p.add_subparsers(dest="operation", required=True)
+    for operation in ("inspect", "download"):
+        a = assets.add_parser(operation)
+        a.add_argument("--benchmark", choices=["libero"], default="libero")
+        if operation == "download":
+            a.add_argument("--output", required=True)
+            a.add_argument("--max-gb", type=float, default=0.6)
     p = sub.add_parser(
         "reproduce", help="Re-evaluate a public checkpoint against its published protocol"
     )
-    p.add_argument("--benchmark", choices=["diffusion-pusht"], required=True)
+    p.add_argument("--benchmark", choices=["diffusion-pusht", "smolvla-libero"], required=True)
+    p.add_argument(
+        "--suite", choices=["libero_spatial", "libero_object", "libero_goal", "libero_10"]
+    )
+    p.add_argument("--task-ids", type=int, nargs="+")
+    p.add_argument("--model-assets")
+    p.add_argument("--sim-assets")
     p.add_argument(
         "--tf32",
         action=argparse.BooleanOptionalAction,
@@ -27,8 +41,8 @@ def main(argv=None):
     p.add_argument("--model", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--python")
-    p.add_argument("--episodes", type=int, default=500)
-    p.add_argument("--batch-size", type=int, default=50)
+    p.add_argument("--episodes", type=int)
+    p.add_argument("--batch-size", type=int)
     p.add_argument("--seed", type=int, default=1000)
     p.add_argument("--device", choices=["cpu", "cuda"], default="cuda")
     p.add_argument("--dry-run", action="store_true")
@@ -198,7 +212,19 @@ def main(argv=None):
     if sys.platform.startswith("linux"):
         os.environ.setdefault("MUJOCO_GL", "egl")
     try:
-        if command == "reproduce":
+        if command == "assets":
+            from .libero import download_simulator_assets, inspect_simulator_assets
+
+            operation = args.pop("operation")
+            print(
+                json.dumps(
+                    {"inspect": inspect_simulator_assets, "download": download_simulator_assets}[
+                        operation
+                    ](**args),
+                    indent=2,
+                )
+            )
+        elif command == "reproduce":
             from .reproduction import reproduce_benchmark
 
             print(json.dumps(reproduce_benchmark(**args), indent=2))

@@ -104,6 +104,11 @@ def train_upstream(
         raise ValueError(
             f"Recipe expects {required_repo}; make a custom recipe for another dataset"
         )
+    if (
+        definition.get("dataset_revision") is not None
+        and source["revision"] != definition["dataset_revision"]
+    ):
+        raise ValueError("Dataset revision differs from the recipe pin")
     initialization = None
     public_model = assets = None
     if pretrained is not None:
