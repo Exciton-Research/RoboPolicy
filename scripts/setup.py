@@ -14,7 +14,13 @@ def main():
     parser.add_argument("--sim-source", type=Path, help="Use a local robogogogo checkout")
     parser.add_argument("--dev", action="store_true")
     parser.add_argument("--profile", choices=["sim", "lerobot", "robomimic"], default="sim")
+    parser.add_argument("--vla", action="store_true", help="Add SmolVLA to the LeRobot profile")
+    parser.add_argument(
+        "--benchmarks", action="store_true", help="Add public simulator benchmarks to LeRobot"
+    )
     args = parser.parse_args()
+    if (args.vla or args.benchmarks) and args.profile != "lerobot":
+        parser.error("--vla and --benchmarks require --profile lerobot")
     if not (3, 11) <= sys.version_info[:2] < (3, 14):
         parser.error("Use Python 3.11, 3.12 or 3.13")
     if args.profile == "lerobot" and sys.version_info[:2] < (3, 12):
@@ -57,7 +63,9 @@ def main():
     run(python, "-m", "pip", "install", *packages, *torch_args)
     package = str(root) + ("[dev]" if args.dev else "")
     if args.profile == "lerobot":
-        package = str(root) + ("[hub,lerobot,dev]" if args.dev else "[hub,lerobot]")
+        extras = ["hub", "lerobot"]
+        extras += [name for name in ("vla", "benchmarks", "dev") if getattr(args, name)]
+        package = str(root) + "[" + ",".join(extras) + "]"
     elif args.profile == "robomimic":
         run(python, "-m", "pip", "install", "cmake>=3.22,<4")
         package = str(root) + ("[hub,robomimic,dev]" if args.dev else "[hub,robomimic]")

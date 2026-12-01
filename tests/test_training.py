@@ -26,8 +26,11 @@ def test_catalog_is_available_without_training_framework_imports(capsys):
         "feed-forward-bc",
         "recurrent-bc",
         "offline-rl",
+        "vla",
     }
-    assert all(row["language_conditioned"] is False for row in catalog["recipes"])
+    assert all(
+        row["language_conditioned"] is (row["id"] == "smolvla-so100") for row in catalog["recipes"]
+    )
     assert catalog["reference_example"]["language_conditioned"] is True
     assert all(row["status"] != "implemented" for row in catalog["future_integrations"])
     assert not any(

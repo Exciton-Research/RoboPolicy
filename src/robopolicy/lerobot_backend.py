@@ -5,6 +5,7 @@ import copy
 import importlib.metadata
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -12,8 +13,9 @@ from pathlib import Path
 
 import numpy as np
 
-from .artifacts import read_json, sha256, write_json
+from .artifacts import read_json, relative_file, sha256, write_json
 from .finetune import check_lerobot_contract, lineage, parent_release
+from .pretrained import verified_pretrained
 from .training import resolve_device
 
 
@@ -108,6 +110,131 @@ def prepare_dataset(source, output, *, selected=None, fraction=0.2):
     return report
 
 
+def prepare_public_initialization(request, root, config):
+    """Make a derived local model view; never modify a verified public download."""
+    public = request.get("pretrained")
+    assets = request.get("model_assets")
+    asset_metadata = None
+    asset_path = None
+    if assets:
+        data, source, digest = verified_pretrained(assets["path"], assets_only=True)
+        if digest != assets["source_manifest_sha256"]:
+            raise ValueError("Public model assets changed after training was requested")
+        asset_path = root / "model-assets"
+        copy_inventory(data, asset_path, source["downloaded_files"])
+        asset_metadata = {
+            "path": "model-assets",
+            "source": source,
+            "source_manifest_sha256": digest,
+        }
+    if not public:
+        return asset_metadata
+    data, source, digest = verified_pretrained(public["path"])
+    if digest != public["source_manifest_sha256"]:
+        raise ValueError("Public pretrained model changed after training was requested")
+    initial = root / "initial-model"
+    copy_inventory(data, initial, source["downloaded_files"])
+    native = read_json(initial / "config.json")
+    if native["type"] != config["policy"]["type"]:
+        raise ValueError("Public pretrained policy architecture differs from the recipe")
+    native.update(config["policy"])
+    native.update(pretrained_path=str(initial), pretrained_revision=None)
+    if asset_path is not None:
+        if native["type"] != "smolvla":
+            raise ValueError("The pinned VLM asset adapter currently supports SmolVLA")
+        native.update(vlm_model_name=str(asset_path), load_vlm_weights=False)
+        processor_path = initial / "policy_preprocessor.json"
+        processor = read_json(processor_path)
+        for step in processor["steps"]:
+            if step.get("registry_name") == "tokenizer_processor":
+                step["config"]["tokenizer_name"] = str(asset_path)
+        write_json(processor_path, processor)
+    config["policy"] = native
+    write_json(initial / "config.json", native)
+    return asset_metadata
+
+
+def copy_inventory(source, output, inventory):
+    output.mkdir(parents=True, exist_ok=False)
+    for name in inventory:
+        target = relative_file(output, name)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.link(relative_file(source, name), target)
+        except OSError:
+            shutil.copy2(relative_file(source, name), target)
+
+
+def verified_model_assets(root, metadata):
+    assets = metadata.get("model_assets")
+    if not assets:
+        return None
+    path = relative_file(root, assets["path"])
+    for name, expected in assets["source"]["downloaded_files"].items():
+        if sha256(relative_file(path, name)) != expected:
+            raise ValueError(f"Pinned model asset changed: {name}")
+    return path
+
+
+def load_lerobot_policy(artifact, *, device="cpu"):
+    """Load a verified native checkpoint or moved inference release with local assets."""
+    from lerobot.configs.policies import PreTrainedConfig
+    from lerobot.policies.factory import get_policy_class, make_pre_post_processors
+
+    root = Path(artifact).expanduser().resolve()
+    metadata = read_json(root / "external-checkpoint.json")
+    checkpoint = relative_file(root, metadata["checkpoint"])
+    for name, expected in metadata["files"].items():
+        if sha256(relative_file(checkpoint, name)) != expected:
+            raise ValueError(f"Native LeRobot checkpoint changed: {name}")
+    config = PreTrainedConfig.from_pretrained(str(checkpoint))
+    config.device = device
+    assets = verified_model_assets(root, metadata)
+    if assets is not None:
+        config.vlm_model_name = str(assets)
+        config.load_vlm_weights = False
+    policy = get_policy_class(config.type).from_pretrained(str(checkpoint), config=config).eval()
+    preprocess, postprocess = make_pre_post_processors(
+        config,
+        pretrained_path=str(checkpoint),
+        preprocessor_overrides={"device_processor": {"device": device}},
+    )
+    return policy, preprocess, postprocess
+
+
+def write_offline_evidence(root, metadata, *, steps, validation):
+    """Bind logged native objectives only when validation includes the final checkpoint step."""
+    if not validation or validation[-1]["step"] != steps:
+        return None
+    if any(not math.isfinite(row["native_eval_loss"]) for row in validation):
+        raise ValueError("Native held-out objective is not finite")
+    name = "offline-validation.json"
+    policy_type = metadata["policy_type"]
+    objective = {
+        "act": "ACT VAE",
+        "diffusion": "diffusion denoising",
+        "smolvla": "SmolVLA flow-matching",
+    }.get(policy_type, "policy")
+    write_json(
+        root / name,
+        {
+            "schema": "robopolicy-public-data-validation-v1",
+            "dataset": metadata["dataset"]["repo_id"],
+            "revision": metadata["dataset"]["revision"],
+            "policy": policy_type,
+            "steps": steps,
+            "model_sha256": metadata["files"]["model.safetensors"],
+            "train_episodes": metadata["split"]["train_episodes"],
+            "validation_episodes": metadata["split"]["validation_episodes"],
+            "normalization": metadata["split"]["normalization"],
+            "validation": validation,
+            "evaluation_unit": f"Capped held-out native {objective} objective; logged to four decimal places.",
+            "scope": "Offline prediction only. No physical task success or controlled instruction-following result established.",
+        },
+    )
+    return name
+
+
 def run(request):
     import torch
 
@@ -117,9 +244,18 @@ def run(request):
         raise ValueError(f"Recipe requires LeRobot {recipe['backend_version']}, found {version}")
     root = Path(request["output"])
     config = copy.deepcopy(recipe["config"])
+    asset_metadata = prepare_public_initialization(request, root, config)
     parent = parent_release(request)
     if parent:
         check_lerobot_contract(parent, request["source"], config["policy"])
+        parent_assets = read_json(parent / "external-checkpoint.json")
+        source_assets = verified_model_assets(parent, parent_assets)
+        if source_assets is not None and asset_metadata is None:
+            asset_metadata = copy.deepcopy(parent_assets["model_assets"])
+            asset_metadata["path"] = "model-assets"
+            copy_inventory(
+                source_assets, root / "model-assets", asset_metadata["source"]["downloaded_files"]
+            )
     overrides = request["overrides"]
     for key in ("steps", "batch_size"):
         if overrides[key] is not None:
@@ -153,7 +289,8 @@ def run(request):
     config["env_eval_freq"] = 0
     write_json(root / "upstream-config.json", config)
     env = {**os.environ, "OMP_NUM_THREADS": os.environ.get("OMP_NUM_THREADS", "4")}
-    subprocess.run(
+    validation = []
+    process = subprocess.Popen(
         [
             sys.executable,
             "-m",
@@ -165,14 +302,32 @@ def run(request):
                     f"--policy.path={parent}",
                     f"--policy.device={config['policy']['device']}",
                     "--policy.push_to_hub=false",
+                    *(
+                        [
+                            f"--policy.vlm_model_name={root / 'model-assets'}",
+                            "--policy.load_vlm_weights=false",
+                        ]
+                        if asset_metadata
+                        else []
+                    ),
                 ]
                 if parent
                 else []
             ),
         ],
-        check=True,
         env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
     )
+    for line in process.stdout:
+        print(line, end="", flush=True)
+        match = re.search(r"step (\d+): eval_loss=([-+\d.eE]+)", line)
+        if match:
+            validation.append({"step": int(match[1]), "native_eval_loss": float(match[2])})
+    if process.wait():
+        raise RuntimeError(f"Native LeRobot trainer exited {process.returncode}")
     checkpoint = root / "native-output/checkpoints/last/pretrained_model"
     if not (checkpoint / "model.safetensors").is_file():
         raise ValueError("Trainer returned without a complete native checkpoint")
@@ -197,6 +352,8 @@ def run(request):
         },
         "source_manifest_sha256": request["source_manifest_sha256"],
         "initialization": lineage(request),
+        "pretrained_source": (request.get("pretrained") or {}).get("source"),
+        "model_assets": asset_metadata,
         "recipe_sha256": request.get("recipe_sha256"),
         "training_code": request.get("training_code"),
         "training_seed": config["seed"],
@@ -210,6 +367,9 @@ def run(request):
         "compatibility": "Native dataset features preserved; simulator/controller semantics require an explicit verified adapter.",
     }
     write_json(root / "external-checkpoint.json", metadata)
+    offline_evidence = write_offline_evidence(
+        root, metadata, steps=config["steps"], validation=validation
+    )
     write_json(
         root / "result.json",
         {
@@ -218,6 +378,7 @@ def run(request):
             "steps": config["steps"],
             "seed": config["seed"],
             "device": config["policy"]["device"],
+            "offline_evidence": offline_evidence,
             "scope": "Public-data offline training; no physical task success is claimed.",
         },
     )

@@ -167,37 +167,57 @@ def _prepare_robomimic(artifact, output):
 def _prepare_lerobot(artifact, output):
     root = Path(artifact).resolve()
     metadata = read_json(root / "external-checkpoint.json")
-    if metadata.get("policy_type") not in {"act", "diffusion"}:
+    if metadata.get("policy_type") not in {"act", "diffusion", "smolvla"}:
         raise ValueError(
-            "The LeRobot release exporter supports ACT and Diffusion; other policy families need an explicit export adapter"
+            "The LeRobot release exporter supports ACT, Diffusion and SmolVLA; other policy families need an explicit export adapter"
         )
     checkpoint = relative_file(root, metadata["checkpoint"])
     for name, expected in metadata["files"].items():
         if sha256(relative_file(checkpoint, name)) != expected:
             raise ValueError(f"Native LeRobot checkpoint changed: {name}")
-    for file in checkpoint.iterdir():
+    for name in metadata["files"]:
+        file = relative_file(checkpoint, name)
         if (
             file.is_file()
-            and file.suffix in {".json", ".safetensors"}
+            and file.suffix in {".json", ".safetensors", ".txt", ".model"}
             and file.name != "train_config.json"
         ):
-            shutil.copy2(file, output / file.name)
+            target = relative_file(output, name)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(file, target)
     write_json(output / "config.json", _portable_training_config(read_json(output / "config.json")))
+    assets = None
+    if metadata.get("model_assets"):
+        from .lerobot_backend import copy_inventory, verified_model_assets
+
+        asset_root = verified_model_assets(root, metadata)
+        assets = {**metadata["model_assets"], "path": "assets/vlm"}
+        copy_inventory(asset_root, output / "assets/vlm", assets["source"]["downloaded_files"])
+        config = read_json(output / "config.json")
+        config.update(vlm_model_name="assets/vlm", load_vlm_weights=False)
+        write_json(output / "config.json", config)
+    elif metadata["policy_type"] == "smolvla":
+        raise ValueError("SmolVLA release needs pinned tokenizer/VLM configuration assets")
     write_json(
         output / "training-recipe.json",
         _portable_training_config(read_json(checkpoint / "train_config.json")),
     )
+    if assets:
+        training = read_json(output / "training-recipe.json")
+        training["policy"]["vlm_model_name"] = "assets/vlm"
+        write_json(output / "training-recipe.json", training)
     identity = metadata["files"]["model.safetensors"]
     write_json(
         output / "external-checkpoint.json",
         {
             **metadata,
+            "model_assets": assets,
             "checkpoint": ".",
             "source_checkpoint_sha256": identity,
             "files": {
-                p.name: sha256(p)
-                for p in output.iterdir()
-                if p.suffix in {".json", ".safetensors"}
+                p.relative_to(output).as_posix(): sha256(p)
+                for p in output.rglob("*")
+                if p.is_file()
                 and p.name not in {"external-checkpoint.json", "training-recipe.json"}
             },
         },
@@ -207,6 +227,8 @@ def _prepare_lerobot(artifact, output):
         {
             "backend": "lerobot",
             "learning_method": "imitation",
+            "policy_type": metadata["policy_type"],
+            "pretrained_source": metadata.get("pretrained_source"),
             "backend_version": metadata["backend_version"],
             "source": metadata["dataset"],
             "source_checkpoint_sha256": identity,
@@ -245,6 +267,8 @@ def _model_card(release, provenance, evidence, workbench):
     ]
     if dataset:
         header += ["datasets:", "- " + str(dataset)]
+    if provenance.get("pretrained_source"):
+        header += ["base_model: " + provenance["pretrained_source"]["repo_id"]]
     summary = "Offline prediction objective only. Physical success is unknown."
     if evidence["evidence_kind"] == "simulation":
         metrics = evidence["metrics"]
@@ -284,6 +308,16 @@ preprocess, postprocess = make_pre_post_processors(
     preprocessor_overrides={"device_processor": {"device": "cpu"}},
 )
 ```
+"""
+        if provenance.get("policy_type") == "smolvla":
+            native_usage = """```python
+from robopolicy.lerobot_backend import load_lerobot_policy
+
+# Resolves the bundled VLM/tokenizer assets against this release's location.
+policy, preprocess, postprocess = load_lerobot_policy(".", device="cpu")
+```
+The helper requires robopolicy's optional `vla` extra. Task strings are consumed
+by the tokenizer; a single-task fine-tune does not establish general instruction following.
 """
     code = provenance.get("training_code")
     code_note = (

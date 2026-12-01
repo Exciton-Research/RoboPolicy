@@ -11,6 +11,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from .artifacts import read_json, relative_file, sha256, write_json
+from .pretrained import verified_pretrained
 from .training import code_identity, describe_recipe, recipe_identity
 
 
@@ -85,6 +86,8 @@ def train_upstream(
     seed=None,
     device=None,
     dry_run=False,
+    pretrained=None,
+    model_assets=None,
 ):
     definition = load_recipe(recipe)
     if any(v is not None and (type(v) is not int or v < 1) for v in (steps, batch_size)):
@@ -102,6 +105,35 @@ def train_upstream(
             f"Recipe expects {required_repo}; make a custom recipe for another dataset"
         )
     initialization = None
+    public_model = assets = None
+    if pretrained is not None:
+        if init_release is not None or definition["backend"] != "lerobot":
+            raise ValueError(
+                "Public pretrained initialization requires LeRobot and no --init-release"
+            )
+        data, report, digest = verified_pretrained(
+            pretrained, expected=definition.get("pretrained")
+        )
+        if read_json(data / "config.json").get("type") != definition["config"]["policy"]["type"]:
+            raise ValueError("Public pretrained policy architecture differs from the recipe")
+        public_model = {
+            "path": str(data.parent),
+            "source": report,
+            "source_manifest_sha256": digest,
+        }
+    elif definition.get("pretrained") and init_release is None:
+        raise ValueError("This recipe requires a verified --pretrained public model download")
+    if model_assets is not None:
+        if definition["backend"] != "lerobot":
+            raise ValueError("Model assets require the LeRobot backend")
+        data, report, digest = verified_pretrained(
+            model_assets, assets_only=True, expected=definition.get("model_assets")
+        )
+        assets = {"path": str(data.parent), "source": report, "source_manifest_sha256": digest}
+    elif definition.get("model_assets") and init_release is None:
+        raise ValueError(
+            "This recipe requires verified --model-assets for its tokenizer and VLM config"
+        )
     if init_release is not None:
         from .releases import verify_release
 
@@ -132,6 +164,8 @@ def train_upstream(
         "output": str(output),
         "overrides": {"steps": steps, "batch_size": batch_size, "seed": seed, "device": device},
         "initialization": initialization,
+        "pretrained": public_model,
+        "model_assets": assets,
         "recipe_sha256": recipe_identity(definition),
         "training_code": code_identity(),
         "policy": describe_recipe(definition),
@@ -165,11 +199,16 @@ def train_upstream(
         "training_code": request["training_code"],
         "policy": request["policy"],
     }
+    return run_worker(output, command, status)
+
+
+def run_worker(output, command, status, *, log_name="train.log"):
+    """Supervise a native worker with durable status, logs and process-group cancellation."""
     write_json(output / "run.json", status)
     started = time.monotonic()
     process = None
     try:
-        with (output / "train.log").open("x") as log:
+        with (output / log_name).open("x") as log:
             process = subprocess.Popen(
                 command,
                 stdout=subprocess.PIPE,
@@ -194,14 +233,12 @@ def train_upstream(
                     break
                 except subprocess.TimeoutExpired:
                     print(
-                        f"[upstream] Running · {time.monotonic() - started:.0f}s · log: {output / 'train.log'}",
+                        f"[upstream] Running · {time.monotonic() - started:.0f}s · log: {output / log_name}",
                         flush=True,
                     )
             reader.join()
             if code:
-                raise RuntimeError(
-                    f"Upstream trainer exited {code}; inspect {output / 'train.log'}"
-                )
+                raise RuntimeError(f"Upstream worker exited {code}; inspect {output / log_name}")
         result = read_json(output / "result.json")
         status.update(status="completed", result=result)
     except BaseException as error:

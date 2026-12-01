@@ -15,6 +15,28 @@ def main(argv=None):
     sub.add_parser("formats", help="Show shared data formats, storage locations and import routes")
     sub.add_parser("policies", help="List policy families, training recipes and their scope")
     p = sub.add_parser(
+        "reproduce", help="Re-evaluate a public checkpoint against its published protocol"
+    )
+    p.add_argument("--benchmark", choices=["diffusion-pusht"], required=True)
+    p.add_argument("--model", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--python")
+    p.add_argument("--episodes", type=int, default=500)
+    p.add_argument("--batch-size", type=int, default=50)
+    p.add_argument("--seed", type=int, default=1000)
+    p.add_argument("--device", choices=["cpu", "cuda"], default="cuda")
+    p.add_argument("--dry-run", action="store_true")
+    p = sub.add_parser("model", help="Inspect/download pinned public native weights and assets")
+    models = p.add_subparsers(dest="operation", required=True)
+    for operation in ("inspect", "download"):
+        m = models.add_parser(operation)
+        m.add_argument("--repo-id", required=True)
+        m.add_argument("--revision")
+        m.add_argument("--assets-only", action="store_true")
+        if operation == "download":
+            m.add_argument("--output", required=True)
+            m.add_argument("--max-gb", type=float, default=2)
+    p = sub.add_parser(
         "release", help="Prepare portable model releases and connect them to simulation"
     )
     rel = p.add_subparsers(dest="operation", required=True)
@@ -88,6 +110,8 @@ def main(argv=None):
     u.add_argument("--seed", type=int)
     u.add_argument("--device", choices=["auto", "cpu", "cuda"])
     u.add_argument("--dry-run", action="store_true")
+    u.add_argument("--pretrained", help="Verified public native model download directory")
+    u.add_argument("--model-assets", help="Verified tokenizer/VLM configuration asset download")
     u.add_argument(
         "--init-release", help="Verified downloaded release to fine-tune (new optimizer)"
     )
@@ -130,6 +154,8 @@ def main(argv=None):
     p.add_argument("--recipe", help="Built-in recipe or JSON; defaults to goalbc-color-reach")
     p.add_argument("--python", help="Python executable in the chosen native backend environment")
     p.add_argument("--init-release", help="Verified release for weight initialization")
+    p.add_argument("--pretrained", help="Verified public native model download directory")
+    p.add_argument("--model-assets", help="Verified tokenizer/VLM configuration asset download")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--dataset", required=True)
     p.add_argument("--output", required=True)
@@ -166,7 +192,23 @@ def main(argv=None):
     if sys.platform.startswith("linux"):
         os.environ.setdefault("MUJOCO_GL", "egl")
     try:
-        if command == "policies":
+        if command == "reproduce":
+            from .reproduction import reproduce_benchmark
+
+            print(json.dumps(reproduce_benchmark(**args), indent=2))
+        elif command == "model":
+            from .pretrained import download_pretrained, inspect_pretrained
+
+            operation = args.pop("operation")
+            print(
+                json.dumps(
+                    {"inspect": inspect_pretrained, "download": download_pretrained}[operation](
+                        **args
+                    ),
+                    indent=2,
+                )
+            )
+        elif command == "policies":
             from .training import policy_catalog
 
             print(json.dumps(policy_catalog(), indent=2))

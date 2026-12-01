@@ -8,7 +8,16 @@ from pathlib import Path
 from . import __version__
 
 
-def train_policy(*, recipe=None, python=None, init_release=None, dry_run=False, **options):
+def train_policy(
+    *,
+    recipe=None,
+    python=None,
+    init_release=None,
+    dry_run=False,
+    pretrained=None,
+    model_assets=None,
+    **options,
+):
     """Keep the reference example compatible while routing native recipe training."""
     if recipe not in {None, "goalbc-color-reach"}:
         from .upstream import train_upstream
@@ -17,10 +26,21 @@ def train_policy(*, recipe=None, python=None, init_release=None, dry_run=False, 
             if options.pop(key, None) is not None:
                 raise ValueError(f"{key} is a GoalBC option; edit the native recipe instead")
         return train_upstream(
-            recipe, python=python, init_release=init_release, dry_run=dry_run, **options
+            recipe,
+            python=python,
+            init_release=init_release,
+            dry_run=dry_run,
+            pretrained=pretrained,
+            model_assets=model_assets,
+            **options,
         )
-    if python is not None or init_release is not None or dry_run:
-        raise ValueError("--python, --init-release and --dry-run require a native training recipe")
+    if (
+        any(value is not None for value in (python, init_release, pretrained, model_assets))
+        or dry_run
+    ):
+        raise ValueError(
+            "Initialization, model assets, --python and --dry-run require a native training recipe"
+        )
     from .train import train
 
     defaults = {
@@ -108,6 +128,8 @@ def describe_recipe(recipe):
         }.get(algorithm, "custom-native")
         language = family == "vla" if family != "custom-native" else None
         observations = ["state", "rgb"]
+        if language:
+            observations.append("text")
         method = "imitation"
     else:
         algorithm = config["algo_name"]
@@ -145,7 +167,12 @@ def policy_catalog():
     return {
         "schema": "robopolicy-training-catalog-v1",
         "recipes": [
-            {"id": name, "name": recipe["name"], **describe_recipe(recipe)}
+            {
+                "id": name,
+                "name": recipe["name"],
+                "pretrained": recipe.get("pretrained"),
+                **describe_recipe(recipe),
+            }
             for name, recipe in sorted(recipes().items())
         ],
         "reference_example": {
@@ -158,9 +185,9 @@ def policy_catalog():
         },
         "future_integrations": [
             {
-                "family": "pretrained-vla",
+                "family": "general-vla-evaluation",
                 "status": "not-validated",
-                "scope": "Matching pretrained model, processors, data and controlled instruction evaluation required.",
+                "scope": "Physical deployment and controlled multi-instruction evaluation beyond single-task prediction remain unvalidated.",
             },
             {
                 "family": "online-rl",

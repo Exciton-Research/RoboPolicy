@@ -121,7 +121,8 @@ def test_iql_export_preserves_code_provenance_and_learning_method(release_source
     assert "original training-code Git revision was not captured" not in card
 
 
-def test_diffusion_release_keeps_native_files_and_offline_evidence(tmp_path):
+@pytest.mark.parametrize("policy_type", ["diffusion", "smolvla"])
+def test_lerobot_release_keeps_native_files_and_offline_evidence(tmp_path, policy_type):
     from safetensors.torch import save_file
 
     from robopolicy.artifacts import sha256
@@ -130,20 +131,36 @@ def test_diffusion_release_keeps_native_files_and_offline_evidence(tmp_path):
     checkpoint = root / "pretrained"
     checkpoint.mkdir(parents=True)
     save_file({"test.weight": torch.ones(2)}, checkpoint / "model.safetensors")
-    write_json(checkpoint / "config.json", {"type": "diffusion", "device": "cpu"})
-    write_json(checkpoint / "train_config.json", {"steps": 2})
+    write_json(checkpoint / "config.json", {"type": policy_type, "device": "cpu"})
+    write_json(checkpoint / "train_config.json", {"steps": 2, "policy": {"type": policy_type}})
     write_json(
         root / "external-checkpoint.json",
         {
             "format": "lerobot-pretrained",
             "checkpoint": "pretrained",
-            "policy_type": "diffusion",
+            "policy_type": policy_type,
             "backend_version": "0.7.0",
-            "language_conditioned": False,
+            "language_conditioned": policy_type == "smolvla",
             "dataset": {"repo_id": "example/data", "revision": "a" * 40, "license": "apache-2.0"},
             "files": {p.name: sha256(p) for p in checkpoint.iterdir()},
         },
     )
+    if policy_type == "smolvla":
+        assets = root / "model-assets"
+        assets.mkdir()
+        write_json(assets / "config.json", {"model_type": "smolvlm"})
+        metadata = read_json(root / "external-checkpoint.json")
+        metadata["model_assets"] = {
+            "path": "model-assets",
+            "source": {"downloaded_files": {"config.json": sha256(assets / "config.json")}},
+        }
+        write_json(root / "external-checkpoint.json", metadata)
+        (checkpoint / "tokenizer").mkdir()
+        write_json(checkpoint / "tokenizer/tokenizer.json", {"vocab": []})
+        metadata["files"]["tokenizer/tokenizer.json"] = sha256(
+            checkpoint / "tokenizer/tokenizer.json"
+        )
+        write_json(root / "external-checkpoint.json", metadata)
     evidence = tmp_path / "evidence.json"
     write_json(
         evidence,
@@ -165,5 +182,11 @@ def test_diffusion_release_keeps_native_files_and_offline_evidence(tmp_path):
     report = read_json(output / "results/evaluation.json")
     assert report["metrics"]["physical_success_rate"] is None
     assert report["protocol"]["evaluation_unit"] == "Held-out diffusion denoising objective"
-    assert "diffusion" in read_json(output / "provenance.json")["scope"]
+    assert policy_type in read_json(output / "provenance.json")["scope"]
     assert not (output / "train_config.json").exists()
+
+    if policy_type == "smolvla":
+        assert (output / "tokenizer/tokenizer.json").is_file()
+        assert (output / "assets/vlm/config.json").is_file()
+        assert read_json(output / "config.json")["vlm_model_name"] == "assets/vlm"
+        assert "load_lerobot_policy" in (output / "README.md").read_text()
