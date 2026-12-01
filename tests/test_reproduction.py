@@ -53,3 +53,23 @@ def test_full_published_seed_batch_protocol_is_identified_but_not_training_repro
     assert result["protocol"]["published_math_mode_matched"]
     assert result["metrics"]["success_rate_difference_from_reference"] == 0
     assert "does not reproduce" in result["limitations"][0]
+
+
+def test_pusht_default_protocol_survives_libero_extension(monkeypatch, tmp_path):
+    import robopolicy.reproduction as reproduction
+
+    monkeypatch.setattr(
+        reproduction,
+        "verified_pretrained",
+        lambda *a, **kw: (tmp_path / "model/data", {"downloaded_files": {}}, "a" * 64),
+    )
+    plan = reproduction.reproduce_benchmark(
+        "diffusion-pusht", "model", tmp_path / "run", dry_run=True
+    )
+    assert plan["request"]["episodes"] == 500
+    assert plan["request"]["batch_size"] == 50
+    assert not (tmp_path / "run").exists()
+    with pytest.raises(ValueError, match="LIBERO"):
+        reproduction.reproduce_benchmark(
+            "diffusion-pusht", "model", tmp_path / "run", suite="libero_spatial"
+        )

@@ -103,7 +103,14 @@ def run(request):
     )
     from .lerobot_backend import prepare_public_initialization
 
-    config = {"policy": {"type": "smolvla", "device": request["device"], "use_amp": False}}
+    config = {
+        "policy": {
+            "type": "smolvla",
+            "device": request["device"],
+            "use_amp": False,
+            "push_to_hub": False,
+        }
+    }
     prepare_public_initialization(request, root, config)
     tasks = prepare_simulator(request)
     print(
@@ -138,7 +145,13 @@ def run(request):
     from lerobot.scripts.lerobot_eval import main
 
     main()
+    descriptions_path = native / "task_descriptions.json"
+    descriptions = read_json(descriptions_path)
+    for task_id, task in tasks.items():
+        if descriptions.get(f"{request['suite']}_{task_id}") != task["instruction"]:
+            raise ValueError("Native rollout instruction differs from the requested task")
     report = compare_libero(read_json(native / "eval_info.json"), request, tasks)
+    report["native_task_descriptions_sha256"] = sha256(descriptions_path)
     report["native_results_sha256"] = sha256(native / "eval_info.json")
     report["evaluation_code"] = request["evaluation_code"]
     report["runtime_versions"] = {

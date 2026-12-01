@@ -34,7 +34,7 @@ def episode_split(rows, selected, fraction):
     groups = {}
     for index in selected:
         tasks = by_id[index]["tasks"]
-        groups.setdefault(tuple(sorted(tasks)), []).append(index)
+        groups.setdefault(tasks[0] if tasks else "", []).append(index)
     train, validation = [], []
     for episodes in groups.values():
         count = math.ceil(len(episodes) * fraction)
