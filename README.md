@@ -54,6 +54,12 @@ It uses the independent SDK without installing the simulator or GUI. Add
 `--evaluation` to retain the recorded seeds and step cap. See the
 [package export instructions](docs/publishing.md#export-an-installable-workbench-package).
 
+[Data formats and output locations](docs/data-formats.md) maps datasets, native
+checkpoints, releases and workbench packages to their consumers. Run
+`robopolicy formats` for the shared reference. Add `--archive` to
+`release package` to create a ZIP that installs directly in robogogogo's Packages
+page, using the same component schemas and verifier.
+
 This is an early research tool. The optional **GoalBC is not a foundation VLA**. Its reference
 task is reaching above either of two colored cubes with a physical two-joint arm.
 It supports two known instructions, not arbitrary language, grasping or ToolHang.

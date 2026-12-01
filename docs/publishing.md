@@ -107,6 +107,17 @@ an authenticated account with permission to the target namespace:
 
 ## Export an installable workbench package
 
+See [data formats and output locations](data-formats.md) for the full schema and
+storage map. For direct transfer, add `--archive` and choose a `.zip` output:
+
+```sh
+robopolicy release package --release models/bcrnn-lift --id example/lift-evaluation \
+  --evaluation --archive --output runs/packages/lift-evaluation.zip
+```
+
+Install that ZIP directly in robogogogo's Packages page; no intermediate
+application installation or export is required in the training environment.
+
 Install the optional authoring SDK with `python -m pip install -e '.[packages]'`
 from this checkout (included by the `dev` extra). It does not install robogogogo,
 MuJoCo, a GUI or another training framework.

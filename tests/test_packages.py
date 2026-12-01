@@ -2,6 +2,7 @@ import builtins
 import json
 import subprocess
 import sys
+import zipfile
 
 import pytest
 
@@ -111,3 +112,49 @@ def test_missing_sdk_explains_optional_extra(monkeypatch):
     monkeypatch.setattr(builtins, "__import__", without_sdk)
     with pytest.raises(ImportError, match="'packages' extra"):
         release_package("unused", "unused", identity="example/test")
+
+
+@pytest.mark.parametrize("kind", ["workflow", "environment", "policy"])
+def test_direct_archive_uses_shared_contract_and_preserves_source(package_release, tmp_path, kind):
+    from jsonschema import Draft202012Validator
+    from robogogogo_sdk import entry_schema
+
+    output = tmp_path / f"{kind}.zip"
+    expected = sha256(package_release / "release.json")
+    assert (
+        main(
+            [
+                "release",
+                "package",
+                "--release",
+                str(package_release),
+                "--output",
+                str(output),
+                "--id",
+                "example/model",
+                "--kind",
+                kind,
+                "--archive",
+            ]
+        )
+        == 0
+    )
+    with zipfile.ZipFile(output) as archive:
+        manifest = json.loads(archive.read("package.json"))
+        assert set(archive.namelist()) == {"package.json", *manifest["files"]}
+        entry = json.loads(archive.read(manifest["entry"]))
+        Draft202012Validator(entry_schema(kind)).validate(entry)
+        assert json.loads(archive.read("release/release.json")) == verify_release(package_release)
+    assert sha256(package_release / "release.json") == expected
+    assert not list(tmp_path.glob(".package-*"))
+    original = output.read_bytes()
+    with pytest.raises(ValueError, match="new package output"):
+        release_package(package_release, output, identity="example/model", archive=True)
+    assert output.read_bytes() == original
+
+
+def test_format_command_matches_shared_catalog(capsys):
+    from robogogogo_sdk import data_formats
+
+    assert main(["formats"]) == 0
+    assert json.loads(capsys.readouterr().out) == data_formats()

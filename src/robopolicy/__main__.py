@@ -12,6 +12,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=f"robopolicy {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("formats", help="Show shared data formats, storage locations and import routes")
     p = sub.add_parser(
         "release", help="Prepare portable model releases and connect them to simulation"
     )
@@ -38,6 +39,9 @@ def main(argv=None):
     p.add_argument("--id", dest="identity", required=True)
     p.add_argument("--version", dest="package_version", default="0.1.0")
     p.add_argument("--kind", choices=["workflow", "environment", "policy"], default="workflow")
+    p.add_argument(
+        "--archive", action="store_true", help="Write a portable ZIP instead of a directory"
+    )
     p.add_argument("--evaluation", action="store_true")
     p = rel.add_parser("publish")
     p.add_argument("--release", required=True)
@@ -154,7 +158,11 @@ def main(argv=None):
     if sys.platform.startswith("linux"):
         os.environ.setdefault("MUJOCO_GL", "egl")
     try:
-        if command == "release":
+        if command == "formats":
+            from .packages import format_reference
+
+            print(json.dumps(format_reference(), indent=2))
+        elif command == "release":
             from .packages import release_package
             from .release_hub import fetch_release, publish_release
             from .releases import prepare_release, release_workflow, verify_release
