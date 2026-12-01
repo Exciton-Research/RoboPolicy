@@ -20,6 +20,8 @@ PUSHT_REFERENCE = {
     },
     "source": "https://huggingface.co/lerobot/diffusion_pusht/blob/046fc281b07dcb97b191aaf3d48b457347f3dabe/README.md",
     "published_training_code": "3c0a209f9fac4d2a57617e686a7f2a2309144ba2",
+    "published_evaluation_source": "https://github.com/huggingface/lerobot/blob/3c0a209f9fac4d2a57617e686a7f2a2309144ba2/lerobot/scripts/eval.py#L418-L420",
+    "tf32": True,
     "episodes": 500,
     "batch_size": 50,
     "seed": 1000,
@@ -41,6 +43,7 @@ def reproduce_benchmark(
     seed=1000,
     device="cuda",
     dry_run=False,
+    tf32=True,
 ):
     if benchmark != PUSHT_REFERENCE["id"]:
         raise ValueError("Choose the diffusion-pusht public-checkpoint benchmark")
@@ -50,6 +53,8 @@ def reproduce_benchmark(
         raise ValueError("Choose a nonnegative 32-bit seed range")
     if device not in {"cpu", "cuda"}:
         raise ValueError("Choose cpu or cuda for benchmark evaluation")
+    if type(tf32) is not bool:
+        raise ValueError("tf32 must be a boolean")
     data, source, digest = verified_pretrained(model, expected=PUSHT_REFERENCE["model"])
     output = Path(output).expanduser().absolute()
     if output.exists():
@@ -64,6 +69,7 @@ def reproduce_benchmark(
         "batch_size": batch_size,
         "seed": seed,
         "device": device,
+        "tf32": tf32,
         "evaluation_code": code_identity(),
     }
     command = [
@@ -120,7 +126,8 @@ def compare_pusht(raw, request):
             "step_cap": 300,
             "device": request["device"],
             "use_amp": False,
-            "tf32": False,
+            "tf32": request.get("tf32", False),
+            "published_math_mode_matched": request.get("tf32", False) == PUSHT_REFERENCE["tf32"],
             "use_async_envs": False,
             "published_episode_batch_seed_counts_matched": matched,
         },
@@ -168,15 +175,22 @@ def run(request):
         "--eval.use_async_envs=false",
         f"--policy.device={request['device']}",
         "--policy.use_amp=false",
-        "--tf32=false",
+        f"--tf32={str(request.get('tf32', False)).lower()}",
         f"--seed={request['seed']}",
         f"--output_dir={native}",
     ]
     write_json(output / "native-command.json", command)
+    scratch = output / "tmp"
+    scratch.mkdir()
     subprocess.run(
         command,
         check=True,
-        env={**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"},
+        env={
+            **os.environ,
+            "SDL_VIDEODRIVER": "dummy",
+            "SDL_AUDIODRIVER": "dummy",
+            "TMPDIR": str(scratch),
+        },
     )
     report = compare_pusht(read_json(native / "eval_info.json"), request)
     report["native_results_sha256"] = sha256(native / "eval_info.json")

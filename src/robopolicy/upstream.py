@@ -207,6 +207,18 @@ def run_worker(output, command, status, *, log_name="train.log"):
     write_json(output / "run.json", status)
     started = time.monotonic()
     process = None
+    forwarding_failed = threading.Event()
+    reader_errors = []
+
+    def emit(message, *, end="\n"):
+        # A full external stdout destination must not stop draining the worker pipe.
+        # The workspace log remains the durable source even if live forwarding fails.
+        if not forwarding_failed.is_set():
+            try:
+                print(message, end=end, flush=True)
+            except OSError:
+                forwarding_failed.set()
+
     try:
         with (output / log_name).open("x") as log:
             process = subprocess.Popen(
@@ -219,11 +231,13 @@ def run_worker(output, command, status, *, log_name="train.log"):
             )
 
             def consume():
-                for line in process.stdout:
-                    log.write(line)
-                    log.flush()
-                    # Preserve upstream logs rather than deriving progress from loss.
-                    print(line, end="", flush=True)
+                try:
+                    for line in process.stdout:
+                        log.write(line)
+                        log.flush()
+                        emit(line, end="")
+                except Exception as error:
+                    reader_errors.append(error)
 
             reader = threading.Thread(target=consume, daemon=True)
             reader.start()
@@ -232,11 +246,14 @@ def run_worker(output, command, status, *, log_name="train.log"):
                     code = process.wait(timeout=10)
                     break
                 except subprocess.TimeoutExpired:
-                    print(
+                    if reader_errors:
+                        raise RuntimeError(f"Unable to write native log: {reader_errors[0]}")
+                    emit(
                         f"[upstream] Running · {time.monotonic() - started:.0f}s · log: {output / log_name}",
-                        flush=True,
                     )
             reader.join()
+            if reader_errors:
+                raise RuntimeError(f"Unable to write native log: {reader_errors[0]}")
             if code:
                 raise RuntimeError(f"Upstream worker exited {code}; inspect {output / log_name}")
         result = read_json(output / "result.json")
@@ -262,6 +279,8 @@ def run_worker(output, command, status, *, log_name="train.log"):
         raise
     finally:
         status["wall_seconds"] = round(time.monotonic() - started, 2)
+        if forwarding_failed.is_set():
+            status["live_output_forwarding_failed"] = True
         write_json(output / "run.json", status)
     return result
 

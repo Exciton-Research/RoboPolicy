@@ -18,6 +18,12 @@ def main(argv=None):
         "reproduce", help="Re-evaluate a public checkpoint against its published protocol"
     )
     p.add_argument("--benchmark", choices=["diffusion-pusht"], required=True)
+    p.add_argument(
+        "--tf32",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Match the published evaluator's TF32 setting; --no-tf32 disables it",
+    )
     p.add_argument("--model", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--python")

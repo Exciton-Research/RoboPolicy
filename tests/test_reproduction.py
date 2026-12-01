@@ -23,6 +23,7 @@ def test_reproduction_counts_native_success_not_normalized_reward_threshold():
     assert result["trials"][0]["success"] is False
     assert result["trials"][1]["seed"] == 1001
     assert not result["protocol"]["published_episode_batch_seed_counts_matched"]
+    assert not result["protocol"]["published_math_mode_matched"]
     assert result["evidence_kind"] == "public-checkpoint-reevaluation"
     bad = copy.deepcopy(raw)
     bad["overall"]["n_success"] = 2
@@ -37,6 +38,7 @@ def test_full_published_seed_batch_protocol_is_identified_but_not_training_repro
     request = {key: PUSHT_REFERENCE[key] for key in ("episodes", "batch_size", "seed")}
     request.update(
         device="cuda",
+        tf32=True,
         model_manifest_sha256="a" * 64,
         model_source={"downloaded_files": {"model.safetensors": "b" * 64}},
     )
@@ -48,5 +50,6 @@ def test_full_published_seed_batch_protocol_is_identified_but_not_training_repro
     }
     result = compare_pusht(raw, request)
     assert result["protocol"]["published_episode_batch_seed_counts_matched"]
+    assert result["protocol"]["published_math_mode_matched"]
     assert result["metrics"]["success_rate_difference_from_reference"] == 0
     assert "does not reproduce" in result["limitations"][0]

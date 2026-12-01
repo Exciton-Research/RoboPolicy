@@ -94,3 +94,51 @@ def test_custom_recipe_is_data_and_never_shell_text(tmp_path):
     path.write_text(json.dumps(recipe))
     with pytest.raises(ValueError, match="Unsupported"):
         load_recipe(str(path))
+
+
+def test_failed_live_stdout_does_not_stop_native_log_or_training(tmp_path, monkeypatch):
+    import errno
+    import sys
+
+    import robopolicy.upstream as upstream
+
+    def full_stdout(*args, **kwargs):
+        raise OSError(errno.EDQUOT, "external stdout quota exceeded")
+
+    monkeypatch.setattr(upstream, "print", full_stdout, raising=False)
+    command = [
+        sys.executable,
+        "-c",
+        'import pathlib,sys; print("native output"); pathlib.Path(sys.argv[1]).write_text(\'{"status":"completed"}\')',
+        str(tmp_path / "result.json"),
+    ]
+    result = upstream.run_worker(tmp_path, command, {"status": "running"})
+    assert result["status"] == "completed"
+    assert read_json(tmp_path / "run.json")["status"] == "completed"
+    assert read_json(tmp_path / "run.json")["live_output_forwarding_failed"] is True
+    assert "native output" in (tmp_path / "train.log").read_text()
+
+
+def test_log_writer_failure_becomes_a_failed_run_not_a_stalled_pipe(tmp_path, monkeypatch):
+    import errno
+    import io
+    import sys
+    from pathlib import Path
+
+    from robopolicy.upstream import run_worker
+
+    class FullLog(io.StringIO):
+        def write(self, text):
+            raise OSError(errno.EDQUOT, "workspace log quota exceeded")
+
+    original = Path.open
+
+    def open_log(path, *args, **kwargs):
+        return FullLog() if path.name == "train.log" else original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", open_log)
+    with pytest.raises(RuntimeError, match="Unable to write native log"):
+        run_worker(
+            tmp_path, [sys.executable, "-c", 'print("native output")'], {"status": "running"}
+        )
+    assert read_json(tmp_path / "run.json")["status"] == "failed"

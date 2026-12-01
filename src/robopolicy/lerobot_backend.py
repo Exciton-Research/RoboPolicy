@@ -288,7 +288,13 @@ def run(request):
     config["save_checkpoint_to_hub"] = False
     config["env_eval_freq"] = 0
     write_json(root / "upstream-config.json", config)
-    env = {**os.environ, "OMP_NUM_THREADS": os.environ.get("OMP_NUM_THREADS", "4")}
+    scratch = root / "tmp"
+    scratch.mkdir()
+    env = {
+        **os.environ,
+        "OMP_NUM_THREADS": os.environ.get("OMP_NUM_THREADS", "4"),
+        "TMPDIR": str(scratch),
+    }
     validation = []
     process = subprocess.Popen(
         [
