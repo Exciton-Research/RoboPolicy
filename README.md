@@ -48,6 +48,12 @@ paths after download. [Publishing and evidence organization](docs/publishing.md)
 robogogogo v0.19.0+ can also inspect/download these bundles directly on its
 Models page and open a native simulation workflow without installing robopolicy.
 
+With the optional `packages` extra, `robopolicy release package` exports a verified
+release as an installable robogogogo 0.20.0+ workflow, environment or policy package.
+It uses the independent SDK without installing the simulator or GUI. Add
+`--evaluation` to retain the recorded seeds and step cap. See the
+[package export instructions](docs/publishing.md#export-an-installable-workbench-package).
+
 This is an early research tool. The optional **GoalBC is not a foundation VLA**. Its reference
 task is reaching above either of two colored cubes with a physical two-joint arm.
 It supports two known instructions, not arbitrary language, grasping or ToolHang.

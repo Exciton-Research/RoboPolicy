@@ -14,10 +14,11 @@ dependencies = ["numpy>=1.26,<3", "pillow>=10,<14", "torch>=2.7,<2.8", "safetens
 
 [project.optional-dependencies]
 hub = ["huggingface-hub>=0.23.4,<3"]
+packages = ["robogogogo-sdk @ git+https://github.com/Exciton-Research/RoboGoGoGo.git@877c34945f26ce841ab5a0461ddd43bafe8af904#subdirectory=packages/robogogogo-sdk"]
 lerobot = ["lerobot[training]==0.7.0", "torchvision==0.22.1", "torchcodec==0.5.0; sys_platform == 'linux' and platform_machine == 'x86_64'"]
 robomimic = ["robomimic @ git+https://github.com/ARISE-Initiative/robomimic.git@ae5799f0fae05c4559ee1f9645b0f77eb5251929", "robosuite==1.5.1", "mujoco==3.3.7", "gymnasium>=1.1,<2", "torchvision==0.22.1", "cmake>=3.22,<4"]
 sim = ["robogogogo @ git+https://github.com/Exciton-Research/RoboGoGoGo.git@v0.18.0", "mujoco==3.3.7", "gymnasium>=1.1,<2"]
-dev = ["pytest>=8,<10", "ruff>=0.11,<1", "build>=1.2,<2"]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1", "build>=1.2,<2", "robopolicy[packages]"]
 
 [project.scripts]
 robopolicy = "robopolicy.__main__:main"

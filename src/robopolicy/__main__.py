@@ -30,6 +30,15 @@ def main(argv=None):
     p.add_argument("--output", required=True)
     p.add_argument("--python")
     p.add_argument("--evaluation", action="store_true")
+    p = rel.add_parser(
+        "package", help="Export a portable workbench package with the independent SDK"
+    )
+    p.add_argument("--release", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--id", dest="identity", required=True)
+    p.add_argument("--version", dest="package_version", default="0.1.0")
+    p.add_argument("--kind", choices=["workflow", "environment", "policy"], default="workflow")
+    p.add_argument("--evaluation", action="store_true")
     p = rel.add_parser("publish")
     p.add_argument("--release", required=True)
     p.add_argument("--repo-id", required=True)
@@ -71,7 +80,9 @@ def main(argv=None):
     u.add_argument("--python")
     u.add_argument("--steps", type=int)
     u.add_argument("--batch-size", type=int)
-    u.add_argument("--init-release", help="Verified downloaded release to fine-tune (new optimizer)")
+    u.add_argument(
+        "--init-release", help="Verified downloaded release to fine-tune (new optimizer)"
+    )
     p = sub.add_parser(
         "dataset", help="Inspect/download public LeRobot datasets; no simulator required"
     )
@@ -144,6 +155,7 @@ def main(argv=None):
         os.environ.setdefault("MUJOCO_GL", "egl")
     try:
         if command == "release":
+            from .packages import release_package
             from .release_hub import fetch_release, publish_release
             from .releases import prepare_release, release_workflow, verify_release
 
@@ -156,6 +168,7 @@ def main(argv=None):
                     "workflow": release_workflow,
                     "publish": publish_release,
                     "fetch": fetch_release,
+                    "package": release_package,
                 }[operation](**args)
             print(json.dumps(result, indent=2))
         elif command == "results":

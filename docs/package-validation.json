@@ -1,0 +1,41 @@
+{
+  "schema": "robopolicy-package-integration-v1",
+  "sdk": "0.2.0",
+  "scope": "Local software integration on two existing reference seeds; not new benchmark evidence",
+  "release_manifest_sha256": "b63ea792c8f8242839f354e5a81dacc609220443b167b8e3d022d8fe50bb59bf",
+  "package_manifest_sha256": "eab913ac1f5fca530e28013db4b7dad9bea74b4a02b602c7ba7393840ec59945",
+  "export_import_preserves_manifest": true,
+  "evaluation_seed_count": 20,
+  "step_cap": 400,
+  "trials": [
+    {
+      "seed": 200000,
+      "success": true,
+      "steps": 45,
+      "state_changed": true,
+      "camera_changed": true,
+      "matches_reference": true
+    },
+    {
+      "seed": 200001,
+      "success": false,
+      "steps": 400,
+      "state_changed": true,
+      "camera_changed": true,
+      "matches_reference": true
+    }
+  ],
+  "date_utc": "2026-12-01",
+  "authoring": {
+    "robopolicy": "0.4.0",
+    "built_wheel_export": true,
+    "installed_training_or_simulation_frameworks": false
+  },
+  "validation": {
+    "robogogogo_targeted_tests": 46,
+    "robopolicy_tests": 36,
+    "robopolicy_optional_skips": 1,
+    "wheel_and_sdist_checks": "passed"
+  },
+  "runtime": "Previously verified native runtime and cached assets reused; package inventory and materialized paths installed in another workspace"
+}

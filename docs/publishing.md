@@ -105,6 +105,52 @@ Hugging Face supports model-card license/dataset metadata and structured metrics
 an authenticated account with permission to the target namespace:
 [upload guide](https://huggingface.co/docs/huggingface_hub/guides/upload).
 
+## Export an installable workbench package
+
+Install the optional authoring SDK with `python -m pip install -e '.[packages]'`
+from this checkout (included by the `dev` extra). It does not install robogogogo,
+MuJoCo, a GUI or another training framework.
+
+```sh
+robopolicy release package --release models/bcrnn-lift \
+  --id example/lift-evaluation --version 0.1.0 --evaluation \
+  --output runs/packages/lift-evaluation
+```
+
+Install that directory through **Packages** in robogogogo 0.20.0+, or transfer it
+using the workbench's verified ZIP export:
+
+```sh
+robogogogo package --workspace runs/first install runs/packages/lift-evaluation
+robogogogo package --workspace runs/first export --id example/lift-evaluation \
+  --version 0.1.0 --output runs/lift-evaluation.zip
+robogogogo package --workspace runs/second install runs/lift-evaluation.zip
+```
+
+The package contains only the verified release inventory, its license and an
+entry document with `package://` references. Installation resolves paths in the
+destination workspace; no publisher interpreter or workspace paths are shared.
+Exports are atomic and never overwrite an existing release or package directory.
+
+Without `--evaluation`, a workflow runs one demonstration with a 400-step cap.
+With it, the graph preserves the release's recorded simulation seeds and cap,
+including the native environment horizon. The local workbench accepts at most
+32 distinct reset seeds below 2^32 and a cap up to 10,000 steps; larger protocols
+are rejected rather than silently truncated. Use `--kind environment` or
+`--kind policy` for reusable components, without `--evaluation`.
+
+This converter supports the existing verified robomimic native binding. The
+unpaired SO-100 ACT release remains available for native tools; it cannot be
+turned into an executable simulation package. Bundled evidence stays unchanged;
+packaging or replaying reference seeds does not add independent benchmark trials.
+
+[Recorded validation](package-validation.json): the built wheel exported a real
+Lift package in an environment with no installed torch, numpy, robogogogo or
+MuJoCo. After ZIP transfer, the workbench retained all 20 evaluation seeds and
+replayed two existing reference seeds, matching the 45-step success and 400-step
+timeout with changing camera frames and state. This reused the verified native
+runtime and cached assets; it was not a fresh runtime installation or a new score.
+
 ## Publish and consume a version
 
 Use a Hub-enabled environment and your actual account/organization namespace.
