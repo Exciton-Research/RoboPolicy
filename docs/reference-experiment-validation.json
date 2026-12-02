@@ -1,0 +1,87 @@
+{
+  "status": "passed",
+  "date": "2026-12-02",
+  "implementation_revision": "0891c22",
+  "scope": "Two-case integration validation of an existing trained BC-RNN release, not a new training result or published-score reproduction.",
+  "native_evaluation": {
+    "schema": "robopolicy-native-evaluation-v1",
+    "backend": "robomimic",
+    "status": "completed",
+    "checkpoint_sha256": "13c97fc5988041eaf71942ad505cb0fdc176db295ca9c05b78a2f5002b7bc07e",
+    "environment_sha256": "0243f5a84a757a27798b6c367e596beca4cc6fdff9ecdeb53a5ea54db93c558a",
+    "requested_seeds": [
+      200000,
+      200002
+    ],
+    "step_cap": 73,
+    "evaluator": "Native robomimic env.is_success()['task']",
+    "successes": 2,
+    "errors": 0,
+    "trials": [
+      {
+        "seed": 200000,
+        "steps": 45,
+        "success": true,
+        "return": 1.0,
+        "status": "completed",
+        "initial_state_sha256": "d5608cf748f5f92896cbe8256b5c89990bc9f7de97eca830110b37c656dacba9"
+      },
+      {
+        "seed": 200002,
+        "steps": 50,
+        "success": true,
+        "return": 1.0,
+        "status": "completed",
+        "initial_state_sha256": "e464004cf5b88d02cffb2fc6cc0482aad3444e8de97566d774062fe1b2e624b7"
+      }
+    ],
+    "success_rate": 1.0,
+    "success_denominator": 2,
+    "known_outcome_success_rate": 1.0,
+    "scope": "State-based manipulation baseline with privileged simulator object observations. No language conditioning.",
+    "runtime_versions": {
+      "robomimic": "0.5.0",
+      "robosuite": "1.5.1",
+      "mujoco": "3.3.7"
+    }
+  },
+  "workflow_export": {
+    "evaluated_seeds_preserved": true,
+    "step_cap_preserved": 73,
+    "environment_binding_preserved": true,
+    "conflicting_overrides_rejected": true,
+    "different_environment_evidence_rejected": true
+  },
+  "failure_injection": {
+    "reset_failure_retained": true,
+    "unknown_outcome_retained": true,
+    "all_requested_seeds_in_denominator": true,
+    "incomplete_evidence_rejected": true
+  },
+  "workbench_exchange": {
+    "source_checkpoint_sha256": "78a06e926ef49f0c687e19d6db9ba3ed182781e2ca001de1537783835010261b",
+    "package": {
+      "id": "example/reference-lift",
+      "version": "0.1.0",
+      "sha256": "86c0007d003055498f66487c18e24b5e2b6b68b6c6e4526f1a0482edf690cb87"
+    },
+    "fresh_outcomes": [
+      {
+        "seed": 200000,
+        "steps": 45,
+        "success": true
+      },
+      {
+        "seed": 200002,
+        "steps": 50,
+        "success": true
+      }
+    ],
+    "outcomes_match_native_evaluation": true
+  },
+  "tests": {
+    "passed": 75,
+    "skipped": 2
+  },
+  "workbench_validation": "https://github.com/RoboGoGoGo/RoboGoGoGo/blob/main/docs/validation/reference-experiment-v1.json"
+}

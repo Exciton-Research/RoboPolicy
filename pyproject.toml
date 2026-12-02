@@ -19,7 +19,7 @@ lerobot = ["lerobot[training,diffusion]==0.7.0", "torchvision==0.22.1", "torchco
 vla = ["robopolicy[lerobot]", "lerobot[smolvla]==0.7.0"]
 libero = ["robopolicy[vla]", "lerobot[libero]==0.7.0", "hf-libero==0.1.5", "mujoco==3.8.1"]
 benchmarks = ["robopolicy[lerobot]", "lerobot[evaluation,pusht]==0.7.0"]
-robomimic = ["robomimic @ git+https://github.com/ARISE-Initiative/robomimic.git@ae5799f0fae05c4559ee1f9645b0f77eb5251929", "robosuite==1.5.1", "mujoco==3.3.7", "gymnasium>=1.1,<2", "torchvision==0.22.1", "cmake>=3.22,<4"]
+robomimic = ["robomimic @ git+https://github.com/ARISE-Initiative/robomimic.git@ae5799f0fae05c4559ee1f9645b0f77eb5251929", "robosuite==1.5.1", "mujoco==3.3.7", "gymnasium>=1.1,<2", "torchvision==0.22.1", "cmake>=3.22,<4", "setuptools>=77,<81"]
 sim = ["robogogogo @ git+https://github.com/RoboGoGoGo/RoboGoGoGo.git@v0.18.0", "mujoco==3.3.7", "gymnasium>=1.1,<2"]
 dev = ["pytest>=8,<10", "ruff>=0.11,<1", "build>=1.2,<2", "robopolicy[packages]"]
 

@@ -101,3 +101,11 @@ Keep failed and successful recordings available when comparing policies.
 
 All validation runs locally. Existing integrations and the optional ColorReach
 example remain available; they do not extend the reference experiment's claims.
+
+## Recorded integration check
+
+The [validation record](reference-experiment-validation.json) re-evaluates an
+existing trained release on seeds 200000 and 200002 with a 73-step smoke-test cap.
+RoboPolicy and a newly installed RoboGoGoGo package both completed those cases in
+45 and 50 steps. This narrower protocol does not repeat the release's original
+20-case, 400-step evaluation or establish a new benchmark score.
