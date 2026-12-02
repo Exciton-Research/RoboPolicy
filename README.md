@@ -9,6 +9,11 @@ Start with the [Panda Lift reference experiment](docs/reference-experiment.md):
 public demonstrations → native BC-RNN training → evaluation → a portable package
 that opens in RoboGoGoGo with its robot and control contract already configured.
 
+[Context learning, fine-tuning and skill acquisition](docs/context-adaptation.md)
+clarifies what changes at inference time versus training, and what remains a
+proposed research integration. A native checkpoint is not automatically a video
+rule learner.
+
 Supported model families include state-based behavior cloning, vision-based
 imitation, offline reinforcement learning and pretrained VLA adaptation. Their
 observation access and verified evaluation routes remain explicit.
@@ -38,7 +43,7 @@ Two native training backends are implemented:
 | Path | What works | Guide |
 |---|---|---|
 | LeRobot | SO-100/LIBERO data → ACT, Diffusion or pretrained SmolVLA → native inference and validation | [Public data](docs/public-data.md) |
-| robomimic | Lift data → BC, BC-RNN or IQL → native physical evaluation and portable releases | [Manipulation and interoperability](docs/robomimic.md) |
+| robomimic | Lift data → BC, BC-RNN or IQL → native simulation evaluation and portable releases | [Manipulation and interoperability](docs/robomimic.md) |
 
 See the [training-base guide](docs/training-base.md) for model families, a unified
 `robopolicy train --recipe ...` command, seed/device controls and provenance.
@@ -136,7 +141,7 @@ make workflow
 Defaults: 256 training layouts + 32 validation layouts, each with both goals;
 20,000 optimizer steps; evaluation on 32 fresh layouts for each of three
 instruction conditions. Every rollout has a 400-step cap. Training prints action
-and validation loss; evaluation prints actual physical outcomes. Outputs are in
+and validation loss; evaluation prints native simulated outcomes. Outputs are in
 `runs/color-reach-v1/`. Existing datasets and training/evaluation runs are
 immutable: use `RUN=runs/another-run` to start another experiment.
 

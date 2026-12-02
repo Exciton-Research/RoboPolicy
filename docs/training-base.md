@@ -36,6 +36,10 @@ Use the [recorded checks](training-base-validation.json) for the scope of this
 expansion, and the existing [Lift](robomimic.md) and [ACT](public-data.md) records
 for the earlier, longer runs. Two updates check execution, not task competence.
 
+For inference-time context versus parameter updates and the proposed rule-learning
+study, see [context and adaptation](context-adaptation.md). These are separate
+claims from accepting task text in a training recipe.
+
 ## Train through one entry point
 
 Install the appropriate independent native environment with `make setup-robomimic`
