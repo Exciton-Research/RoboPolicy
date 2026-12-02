@@ -5,6 +5,10 @@ RoboPolicy owns dataset provenance, training recipes, native checkpoints and
 checkpoint-bound evaluation evidence. RoboGoGoGo runs compatible policies and
 makes their behavior inspectable.
 
+Part of the project mission: **robot RSI and general robot intelligence across
+tasks, environments and embodiments**. Training and releases support that research loop; generalization and
+learned improvement remain research objectives. [Mission and priorities](https://github.com/RoboGoGoGo/robogogogo-micro-repo/blob/main/MISSION.md).
+
 Start with the [Panda Lift reference experiment](docs/reference-experiment.md):
 public demonstrations → native BC-RNN training → evaluation → a portable package
 that opens in RoboGoGoGo with its robot and control contract already configured.
