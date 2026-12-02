@@ -190,3 +190,24 @@ def test_lerobot_release_keeps_native_files_and_offline_evidence(tmp_path, polic
         assert (output / "assets/vlm/config.json").is_file()
         assert read_json(output / "config.json")["vlm_model_name"] == "assets/vlm"
         assert "load_lerobot_policy" in (output / "README.md").read_text()
+
+
+def test_release_workflow_preserves_nondefault_evaluation_budget(release_source, tmp_path):
+    report = read_json(release_source[1])
+    report["step_cap"] = 73
+    report["trials"][1]["steps"] = 73
+    write_json(release_source[1], report)
+    release = tmp_path / "release"
+    prepare(release_source, release)
+    graph = release_workflow(release, tmp_path / "workflow.json", evaluation=True)
+    assert graph["nodes"][3]["parameters"] == {"steps": 73, "seeds": [0, 1]}
+    assert graph["nodes"][0]["parameters"]["config"]["max_steps"] == 73
+
+
+def test_release_rejects_evidence_for_another_environment(release_source, tmp_path):
+    report = read_json(release_source[1])
+    report["environment_sha256"] = "f" * 64
+    write_json(release_source[1], report)
+    with pytest.raises(ValueError, match="different environment"):
+        prepare(release_source, tmp_path / "release")
+    assert not (tmp_path / "release").exists()

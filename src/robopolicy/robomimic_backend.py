@@ -248,6 +248,7 @@ def evaluate(artifact, output, *, seeds, max_steps=400, device="cpu"):
         not seeds
         or len(seeds) != len(set(seeds))
         or any(type(s) is not int or s < 0 for s in seeds)
+        or type(max_steps) is not int
         or max_steps < 1
     ):
         raise ValueError("Choose distinct nonnegative seeds and positive steps")
@@ -261,50 +262,82 @@ def evaluate(artifact, output, *, seeds, max_steps=400, device="cpu"):
     native = load_native_checkpoint(checkpoint)
     policy, _ = fu.policy_from_checkpoint(ckpt_dict=native, device=torch.device(device))
     rows = []
+
+    def save(status):
+        successes = sum(row["success"] is True for row in rows)
+        known = sum(row["success"] is not None for row in rows)
+        result = {
+            "schema": "robopolicy-native-evaluation-v1",
+            "backend": "robomimic",
+            "status": status,
+            "checkpoint_sha256": metadata["checkpoint_sha256"],
+            "environment_sha256": metadata["environment_sha256"],
+            "requested_seeds": list(seeds),
+            "step_cap": max_steps,
+            "evaluator": "Native robomimic env.is_success()['task']",
+            "successes": successes,
+            "errors": sum(row["status"] == "error" for row in rows),
+            "trials": rows,
+            "success_rate": successes / len(seeds),
+            "success_denominator": len(seeds),
+            "known_outcome_success_rate": successes / known if known else None,
+            "scope": metadata["scope"],
+            "runtime_versions": definition["runtime_versions"],
+        }
+        write_json(output / "trials.json", rows)
+        write_json(output / "evaluation.json", result)
+        return result
+
+    save("running")
     for seed in seeds:
-        np.random.seed(seed % 2**32)
-        torch.manual_seed(seed)
-        env, _ = fu.env_from_checkpoint(ckpt_dict=native, render=False, render_offscreen=False)
+        env = None
+        row = {"seed": seed, "steps": 0, "success": None, "return": 0.0, "status": "error"}
         try:
+            np.random.seed(seed % 2**32)
+            torch.manual_seed(seed)
+            env, _ = fu.env_from_checkpoint(ckpt_dict=native, render=False, render_offscreen=False)
             observation = env.reset()
-            initial = hashlib.sha256(np.asarray(env.get_state()["states"]).tobytes()).hexdigest()
+            row["initial_state_sha256"] = hashlib.sha256(
+                np.asarray(env.get_state()["states"]).tobytes()
+            ).hexdigest()
             policy.start_episode()
-            success, total = False, 0.0
             for step in range(max_steps):
                 with torch.inference_mode():
-                    action = policy(ob=observation)
+                    action = np.asarray(policy(ob=observation))
                 low, high = env.env.action_spec
+                if action.shape != low.shape or not np.isfinite(action).all():
+                    raise ValueError("Native policy returned an invalid action")
                 observation, reward, done, _ = env.step(np.clip(action, low, high))
+                if not np.isfinite(reward):
+                    raise ValueError("Native environment returned a nonfinite reward")
                 success = bool(env.is_success()["task"])
-                total += float(reward)
+                row.update(
+                    steps=step + 1, success=success, **{"return": row["return"] + float(reward)}
+                )
                 if success or done:
                     break
-            rows.append(
-                {
-                    "seed": seed,
-                    "steps": step + 1,
-                    "success": success,
-                    "return": total,
-                    "initial_state_sha256": initial,
-                }
-            )
-            print(f"[evaluate] seed {seed}: success={success}, steps={step + 1}", flush=True)
-            write_json(output / "trials.json", rows)
+            row["status"] = "completed"
+        except Exception as error:
+            row.update(success=None, error=f"{type(error).__name__}: {error}")
         finally:
-            env.env.close()
-    result = {
-        "schema": "robopolicy-native-evaluation-v1",
-        "backend": "robomimic",
-        "checkpoint_sha256": metadata["checkpoint_sha256"],
-        "step_cap": max_steps,
-        "successes": sum(row["success"] for row in rows),
-        "trials": rows,
-        "success_rate": sum(row["success"] for row in rows) / len(rows),
-        "scope": metadata["scope"],
-        "runtime_versions": definition["runtime_versions"],
-    }
-    write_json(output / "evaluation.json", result)
-    return result
+            if env is not None:
+                try:
+                    env.env.close()
+                except Exception as error:
+                    row.update(
+                        status="error",
+                        success=None,
+                        error=f"Cleanup {type(error).__name__}: {error}",
+                    )
+            rows.append(row)
+            save("running")
+        print(
+            f"[evaluate] seed {seed}: status={row['status']}, success={row['success']}, steps={row['steps']}",
+            flush=True,
+        )
+    return save(
+        "completed_with_errors" if any(row["status"] == "error" for row in rows) else "completed"
+    )
 
 
 if __name__ == "__main__":
@@ -323,17 +356,14 @@ if __name__ == "__main__":
     if args.request:
         run(read_json(args.request))
     elif args.artifact and args.output:
-        print(
-            json.dumps(
-                evaluate(
-                    args.artifact,
-                    args.output,
-                    seeds=args.seeds,
-                    max_steps=args.steps,
-                    device=args.device,
-                ),
-                indent=2,
-            )
+        result = evaluate(
+            args.artifact, args.output, seeds=args.seeds, max_steps=args.steps, device=args.device
         )
+        print(json.dumps(result, indent=2))
+        if result["errors"]:
+            parser.exit(
+                1,
+                f"Native evaluation recorded {result['errors']} errors; inspect {Path(args.output) / 'evaluation.json'}\n",
+            )
     else:
         parser.error("Provide --request or --artifact and --output")

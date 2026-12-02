@@ -120,6 +120,10 @@ def main(argv=None):
     e.add_argument("--output", required=True)
     e.add_argument("--python")
     e.add_argument("--seeds", type=int, nargs="+")
+    e.add_argument("--steps", type=int)
+    e.add_argument(
+        "--evaluation", help="Native evaluation JSON; preserve its exact seeds and step cap"
+    )
     u = up.add_parser("train")
     u.add_argument("--recipe", required=True)
     u.add_argument("--dataset", required=True)

@@ -31,16 +31,33 @@ def normalize_evidence(path, *, source_checkpoint_sha256, environment_sha256=Non
     if raw.get("schema") == "robopolicy-native-evaluation-v1":
         if raw.get("checkpoint_sha256") != source_checkpoint_sha256:
             raise ValueError("Evaluation belongs to a different checkpoint")
+        recorded_environment = raw.get("environment_sha256")
+        if (
+            recorded_environment is not None
+            and environment_sha256 is not None
+            and recorded_environment != environment_sha256
+        ):
+            raise ValueError("Evaluation belongs to a different environment")
         rows, cap = raw.get("trials"), raw.get("step_cap")
         if not isinstance(rows, list) or not rows or type(cap) is not int or cap < 1:
             raise ValueError("Physical evidence needs trials and a positive step cap")
+        if raw.get("status") not in (None, "completed", "completed_with_errors"):
+            raise ValueError("Physical evaluation is incomplete")
         seeds = [row["seed"] for row in rows]
+        if raw.get("requested_seeds", seeds) != seeds:
+            raise ValueError("Physical evaluation is missing requested trials")
         if len(seeds) != len(set(seeds)) or any(type(s) is not int or s < 0 for s in seeds):
             raise ValueError("Physical trial seeds must be distinct nonnegative integers")
         if any(
             (row["success"] is not None and type(row["success"]) is not bool)
             or type(row["steps"]) is not int
-            or not 1 <= row["steps"] <= cap
+            or not (0 if row.get("status") == "error" else 1) <= row["steps"] <= cap
+            or row.get("status") not in (None, "completed", "error")
+            or (
+                row.get("status") == "error"
+                and (row["success"] is not None or not isinstance(row.get("error"), str))
+            )
+            or ("return" in row and not math.isfinite(row["return"]))
             for row in rows
         ):
             raise ValueError("Invalid physical outcomes or step counts")
@@ -50,7 +67,7 @@ def normalize_evidence(path, *, source_checkpoint_sha256, environment_sha256=Non
             raise ValueError("Reported aggregate does not match the trial outcomes")
         result.update(
             evidence_kind="simulation",
-            environment_sha256=environment_sha256,
+            environment_sha256=recorded_environment or environment_sha256,
             protocol={
                 "seeds": seeds,
                 "step_cap": cap,
@@ -62,13 +79,23 @@ def normalize_evidence(path, *, source_checkpoint_sha256, environment_sha256=Non
                 "trials": len(rows),
                 "known_outcomes": known,
                 "unknown_outcomes": len(rows) - known,
+                "errors": sum(row.get("status") == "error" for row in rows),
+                "success_rate": successes / len(rows),
                 "known_outcome_success_rate": successes / known if known else None,
                 "wilson_95_interval": wilson_interval(successes, known),
             },
             trials=[
                 {
                     k: row[k]
-                    for k in ("seed", "steps", "success", "return", "initial_state_sha256")
+                    for k in (
+                        "seed",
+                        "steps",
+                        "success",
+                        "return",
+                        "initial_state_sha256",
+                        "status",
+                        "error",
+                    )
                     if k in row
                 }
                 for row in rows

@@ -450,5 +450,9 @@ def release_workflow(release, output, *, python=None, evaluation=False):
     evidence = read_json(folder / "results/evaluation.json")
     seeds = evidence["protocol"]["seeds"]
     return export_native_workflow(
-        folder, output, python=python, seeds=seeds if evaluation else seeds[:1]
+        folder,
+        output,
+        python=python,
+        seeds=seeds if evaluation else seeds[:1],
+        steps=evidence["protocol"]["step_cap"],
     )

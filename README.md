@@ -1,9 +1,17 @@
 # robopolicy
 
-An open-source training base for robot policies: state-based behavior cloning,
-vision-based imitation, offline reinforcement learning, pretrained VLA adaptation
-and a bounded language-conditioned reference example. Models share explicit data provenance,
-portable releases and evaluation routes.
+Train and release policies for **reproducible robot manipulation experiments**.
+RoboPolicy owns dataset provenance, training recipes, native checkpoints and
+checkpoint-bound evaluation evidence. RoboGoGoGo runs compatible policies and
+makes their behavior inspectable.
+
+Start with the [Panda Lift reference experiment](docs/reference-experiment.md):
+public demonstrations → native BC-RNN training → evaluation → a portable package
+that opens in RoboGoGoGo with its robot and control contract already configured.
+
+Supported model families include state-based behavior cloning, vision-based
+imitation, offline reinforcement learning and pretrained VLA adaptation. Their
+observation access and verified evaluation routes remain explicit.
 
 The [shared data standard](https://github.com/RoboGoGoGo/RoboGoGoGo/blob/main/docs/data-standard.md)
 keeps training, execution and storage separate. RoboPolicy produces native training
