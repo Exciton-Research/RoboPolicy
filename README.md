@@ -5,6 +5,11 @@ vision-based imitation, offline reinforcement learning, pretrained VLA adaptatio
 and a bounded language-conditioned reference example. Models share explicit data provenance,
 portable releases and evaluation routes.
 
+The [shared data standard](https://github.com/RoboGoGoGo/RoboGoGoGo/blob/main/docs/data-standard.md)
+keeps training, execution and storage separate. RoboPolicy produces native training
+artifacts and verified inference releases; RoboGoGoGo consumes compatible releases
+for simulation. Both reuse the independently installable package SDK.
+
 **Use public datasets and established training frameworks independently of any
 simulator.** robopolicy preserves native data formats, configs and checkpoints,
 records provenance, and connects compatible models to evaluation. Everything

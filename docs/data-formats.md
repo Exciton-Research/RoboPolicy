@@ -1,5 +1,16 @@
 # Output formats and loading them in robogogogo
 
+The [shared data standard v1](https://github.com/RoboGoGoGo/RoboGoGoGo/blob/main/docs/data-standard.md)
+defines project ownership, compatibility gates and reuse across local, remote and
+hosted environments. RoboPolicy owns learning and release production; RoboGoGoGo
+owns execution and recording; the independent SDK owns portable package contracts.
+
+Training accepts the declared native dataset/recipe contract and writes a new run.
+Simulation consumes a verified inference release through a compatible adapter.
+A resume checkpoint retains optimizer/scheduler/RNG state; an inference release
+does not imply resumability. Matching action dimensions alone does not establish
+robot/controller compatibility.
+
 robopolicy uses the shared `robogogogo-sdk` package contracts for portable exports.
 Its native training data, resume checkpoints, inference releases and workbench
 packages are different artifacts. Keep native formats during training; export a

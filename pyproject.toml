@@ -14,7 +14,7 @@ dependencies = ["numpy>=1.26,<3", "pillow>=10,<14", "torch>=2.7,<2.8", "safetens
 
 [project.optional-dependencies]
 hub = ["huggingface-hub>=0.23.4,<3"]
-packages = ["robogogogo-sdk @ git+https://github.com/RoboGoGoGo/RoboGoGoGo.git@62309f13c452aef26872712cabd5b14bca045efd#subdirectory=packages/robogogogo-sdk"]
+packages = ["robogogogo-sdk @ git+https://github.com/RoboGoGoGo/RoboGoGoGo.git@b2787c3f2b3af67ca5d4075664a37784d266a088#subdirectory=packages/robogogogo-sdk"]
 lerobot = ["lerobot[training,diffusion]==0.7.0", "torchvision==0.22.1", "torchcodec==0.5.0; sys_platform == 'linux' and platform_machine == 'x86_64'"]
 vla = ["robopolicy[lerobot]", "lerobot[smolvla]==0.7.0"]
 libero = ["robopolicy[vla]", "lerobot[libero]==0.7.0", "hf-libero==0.1.5", "mujoco==3.8.1"]
