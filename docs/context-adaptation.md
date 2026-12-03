@@ -22,8 +22,9 @@ rules. See the [training-base scope](training-base.md).
 
 ## A proposed study inspired by ICLWorld
 
-The [paper and pinned source review](https://github.com/RoboGoGoGo/robogogogo-papers/tree/main/research/robot-rsi/iclworld-2026-12-02) proposes separating a
-rule interpreter from compatible physical skills. First freeze both and compare
+The ICLWorld-inspired study proposes separating a rule interpreter from compatible
+physical skills. Its detailed source audit and manuscript are maintained in the
+project workspace. First freeze both and compare
 text, video and no-context input on a new task with a rule-specific evaluator.
 Then freeze the interpreter while updating only the physical skills through
 bounded experience. Compare parent and updated releases on the same held-out
