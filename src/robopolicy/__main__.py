@@ -352,7 +352,7 @@ def main(argv=None):
 
             export_workflow(**args)
             print(f"Workflow written to {args['output']}")
-    except (ValueError, OSError, RuntimeError, ImportError) as error:
+    except (ValueError, OSError, RuntimeError, ImportError, FloatingPointError) as error:
         print(f"robopolicy: {error}", file=sys.stderr)
         return 1
     return 0

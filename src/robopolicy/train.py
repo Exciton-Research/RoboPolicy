@@ -14,6 +14,7 @@ from safetensors.torch import load_file, save_file
 from .artifacts import read_json, sha256, verify_artifact, write_json
 from .data import load_frames
 from .model import GoalBC
+from .training import code_identity
 
 
 def choose_device(device):
@@ -88,11 +89,20 @@ def save_checkpoint(root, model, optimizer, sampler, *, config, processor, contr
     return destination
 
 
+def verified_training_state(folder):
+    manifest = verify_artifact(folder)
+    if not {"trainer.json", "optimizer.safetensors"} <= manifest["files"].keys():
+        raise ValueError("Resume requires inventoried trainer and optimizer state")
+    state = read_json(Path(folder) / "trainer.json")
+    if type(state.get("step")) is not int or state["step"] < 0:
+        raise ValueError("Resume requires a nonnegative integer checkpoint step")
+    return state
+
+
 def restore_training(folder, model, optimizer, sampler):
     folder = Path(folder)
-    verify_artifact(folder)
+    state = verified_training_state(folder)
     model.load_state_dict(load_file(str(folder / "model.safetensors")))
-    state = read_json(folder / "trainer.json")
     tensors = load_file(str(folder / "optimizer.safetensors"))
     opt = state["optimizer"]
     values = {int(key): value for key, value in opt["state"].items()}
@@ -126,15 +136,19 @@ def train(
     from .benchmark import dataset_manifest
 
     if (
-        min(steps, batch_size, checkpoint_every) < 1
+        any(type(value) is not int or value < 1 for value in (steps, batch_size, checkpoint_every))
+        or type(learning_rate) not in (int, float)
         or not np.isfinite(learning_rate)
         or learning_rate <= 0
     ):
         raise ValueError("Use positive steps, batch size, checkpoint interval and learning rate")
+    if type(seed) is not int or not 0 <= seed < 2**32:
+        raise ValueError("Use an integer training seed between 0 and 2^32-1")
+    output = Path(output)
+    if output.exists():
+        raise ValueError("Training outputs are immutable; choose a fresh output directory")
     seed_everything(seed)
     device = choose_device(device)
-    output = Path(output)
-    output.mkdir(parents=True, exist_ok=False)
     manifest_path, manifest = dataset_manifest(dataset)
     print("[train] Verifying episode hashes and reading training frames", flush=True)
     frames, processor, _ = load_frames(dataset, split="train")
@@ -180,6 +194,7 @@ def train(
     sampler = torch.Generator().manual_seed(seed)
     start = 0
     if resume:
+        verified_training_state(resume)
         previous = read_json(Path(resume) / "config.json")
         if previous != config:
             raise ValueError(
@@ -188,90 +203,114 @@ def train(
         start = restore_training(resume, model, optimizer, sampler)["step"]
         if steps <= start:
             raise ValueError("Target steps must exceed the resumed step")
-    frames = {key: value.to(device) for key, value in frames.items()}
-    validation = {key: value.to(device) for key, value in validation.items()}
-    write_json(
-        output / "run.json",
-        {
-            "schema": "robopolicy-training-v1",
-            "configuration": config,
-            "device": str(device),
-            "target_steps": steps,
-            "resume_from_step": start,
-            "training_transitions": len(frames["rgb"]),
-            "validation_transitions": len(validation["rgb"]),
-            "status": "running",
-        },
-    )
+    training_code = code_identity()
+    resume_identity = sha256(Path(resume) / "artifact.json") if resume else None
+    output.mkdir(parents=True, exist_ok=False)
+    run_metadata = {
+        "schema": "robopolicy-training-v1",
+        "configuration": config,
+        "device": str(device),
+        "target_steps": steps,
+        "resume_from_step": start,
+        "training_transitions": len(frames["rgb"]),
+        "validation_transitions": len(validation["rgb"]),
+        "completed_steps": start,
+        "training_code": training_code,
+        "resume_artifact_sha256": resume_identity,
+        "status": "running",
+    }
+    write_json(output / "run.json", run_metadata)
     started = time.monotonic()
     checkpoint = None
-    with (output / "metrics.jsonl").open("x") as log:
-        initial_pool = frames["initial"].nonzero().flatten()
-        for step in range(start + 1, steps + 1):
-            model.train()
-            indices = torch.randint(len(frames["rgb"]), (batch_size,), generator=sampler).to(device)
-            initial_count = batch_size // 4
-            indices[:initial_count] = initial_pool[
-                torch.randint(len(initial_pool), (initial_count,), generator=sampler).to(device)
-            ]
-            prediction = model(
-                frames["rgb"][indices], frames["state"][indices], frames["tokens"][indices]
-            )
-            loss = torch.nn.functional.mse_loss(prediction, frames["action"][indices])
-            if not torch.isfinite(loss):
-                raise FloatingPointError("Nonfinite training loss")
-            optimizer.zero_grad(set_to_none=True)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 10)
-            optimizer.step()
-            if step == 1 or step % 100 == 0 or step == steps:
-                model.eval()
-                total, count = 0.0, 0
-                with torch.inference_mode():
-                    for first in range(0, len(validation["rgb"]), 512):
-                        sl = slice(first, first + 512)
-                        pred = model(
-                            validation["rgb"][sl], validation["state"][sl], validation["tokens"][sl]
-                        )
-                        total += float(
-                            torch.nn.functional.mse_loss(
-                                pred, validation["action"][sl], reduction="sum"
+    try:
+        frames = {key: value.to(device) for key, value in frames.items()}
+        validation = {key: value.to(device) for key, value in validation.items()}
+        with (output / "metrics.jsonl").open("x") as log:
+            initial_pool = frames["initial"].nonzero().flatten()
+            for step in range(start + 1, steps + 1):
+                model.train()
+                indices = torch.randint(len(frames["rgb"]), (batch_size,), generator=sampler).to(
+                    device
+                )
+                initial_count = batch_size // 4
+                indices[:initial_count] = initial_pool[
+                    torch.randint(len(initial_pool), (initial_count,), generator=sampler).to(device)
+                ]
+                prediction = model(
+                    frames["rgb"][indices], frames["state"][indices], frames["tokens"][indices]
+                )
+                loss = torch.nn.functional.mse_loss(prediction, frames["action"][indices])
+                if not torch.isfinite(loss):
+                    raise FloatingPointError("Nonfinite training loss")
+                optimizer.zero_grad(set_to_none=True)
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 10, error_if_nonfinite=True)
+                optimizer.step()
+                run_metadata["completed_steps"] = step
+                if step == 1 or step % 100 == 0 or step == steps:
+                    model.eval()
+                    total, count = 0.0, 0
+                    with torch.inference_mode():
+                        for first in range(0, len(validation["rgb"]), 512):
+                            sl = slice(first, first + 512)
+                            pred = model(
+                                validation["rgb"][sl],
+                                validation["state"][sl],
+                                validation["tokens"][sl],
                             )
-                        )
-                        count += pred.numel()
-                row = {
-                    "step": step,
-                    "train_mse": float(loss.detach()),
-                    "validation_mse": total / count,
-                    "wall_seconds": round(time.monotonic() - started, 2),
-                }
-                log.write(json.dumps(row, allow_nan=False) + "\n")
-                log.flush()
-                print(
-                    f"[train] {step}/{steps} · train MSE {row['train_mse']:.5f} · validation MSE {row['validation_mse']:.5f} · {row['wall_seconds']:.1f}s",
-                    flush=True,
-                )
-            if step % checkpoint_every == 0 or step == steps:
-                checkpoint = save_checkpoint(
-                    output / "checkpoints",
-                    model,
-                    optimizer,
-                    sampler,
-                    config=config,
-                    processor=processor,
-                    contract=manifest["contract"],
-                    state={"step": step},
-                )
-                print(f"[train] Saved checkpoint at step {step}", flush=True)
-    write_json(
-        output / "result.json",
-        {
-            "status": "completed",
-            "steps": steps,
-            "checkpoint": str(checkpoint.relative_to(output)),
-            "scope": "Training/validation action prediction only. Run a separate fresh physical evaluation.",
-        },
-    )
-    run_metadata = read_json(output / "run.json")
-    write_json(output / "run.json", {**run_metadata, "status": "completed"})
-    return checkpoint
+                            total += float(
+                                torch.nn.functional.mse_loss(
+                                    pred, validation["action"][sl], reduction="sum"
+                                )
+                            )
+                            count += pred.numel()
+                    row = {
+                        "step": step,
+                        "train_mse": float(loss.detach()),
+                        "validation_mse": total / count,
+                        "wall_seconds": round(time.monotonic() - started, 2),
+                    }
+                    log.write(json.dumps(row, allow_nan=False) + "\n")
+                    log.flush()
+                    print(
+                        f"[train] {step}/{steps} · train MSE {row['train_mse']:.5f} · validation MSE {row['validation_mse']:.5f} · {row['wall_seconds']:.1f}s",
+                        flush=True,
+                    )
+                if step % checkpoint_every == 0 or step == steps:
+                    checkpoint = save_checkpoint(
+                        output / "checkpoints",
+                        model,
+                        optimizer,
+                        sampler,
+                        config=config,
+                        processor=processor,
+                        contract=manifest["contract"],
+                        state={
+                            "step": step,
+                            "training_code": training_code,
+                            "resume_artifact_sha256": resume_identity,
+                        },
+                    )
+                    print(f"[train] Saved checkpoint at step {step}", flush=True)
+        write_json(
+            output / "result.json",
+            {
+                "status": "completed",
+                "steps": steps,
+                "checkpoint": str(checkpoint.relative_to(output)),
+                "scope": "Training/validation action prediction only. Run a separate fresh physical evaluation.",
+            },
+        )
+        run_metadata["status"] = "completed"
+        return checkpoint
+    except BaseException as error:
+        run_metadata.update(
+            status="interrupted" if isinstance(error, KeyboardInterrupt) else "failed",
+            error_type=type(error).__name__,
+            error=str(error),
+        )
+        raise
+    finally:
+        run_metadata["wall_seconds"] = round(time.monotonic() - started, 2)
+        run_metadata["checkpoint"] = str(checkpoint.relative_to(output)) if checkpoint else None
+        write_json(output / "run.json", run_metadata)

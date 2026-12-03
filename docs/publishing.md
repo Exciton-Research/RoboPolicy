@@ -237,3 +237,19 @@ SmolVLA exports include saved tokenizer files and pinned VLM configuration asset
 Use `robopolicy.lerobot_backend.load_lerobot_policy` to resolve their location after
 moving a release. They remain unpaired until a simulator/controller mapping is
 verified. See [public model training and reproduction](public-reproduction.md).
+
+
+## Training verification and unknown outcomes
+
+New native inference releases preserve their checkpoint's `training_verification`
+record, including the actual worker code, verified source/recipe identities and
+runtime versions. Legacy releases remain readable without inventing missing
+verification. Inference inventories still exclude resumable optimizer/RNG state.
+
+For simulation evidence, `success_rate` and `wilson_95_interval` both use all
+requested trials. `known_outcome_success_rate` and
+`known_outcome_wilson_95_interval` describe the known subset separately. Unknown
+outcomes remain null and errors remain in the requested-trial denominator.
+The primary interval describes confirmed successes per requested trial; it does
+not resolve unknown physical outcomes. Offline prediction objectives do not
+become physical success evidence.

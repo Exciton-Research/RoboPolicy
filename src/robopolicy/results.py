@@ -82,7 +82,8 @@ def normalize_evidence(path, *, source_checkpoint_sha256, environment_sha256=Non
                 "errors": sum(row.get("status") == "error" for row in rows),
                 "success_rate": successes / len(rows),
                 "known_outcome_success_rate": successes / known if known else None,
-                "wilson_95_interval": wilson_interval(successes, known),
+                "wilson_95_interval": wilson_interval(successes, len(rows)),
+                "known_outcome_wilson_95_interval": wilson_interval(successes, known),
             },
             trials=[
                 {

@@ -1,233 +1,167 @@
 # RoboPolicy
 
-Train and release policies for **reproducible robot manipulation experiments**.
-RoboPolicy owns dataset provenance, training recipes, native checkpoints and
-checkpoint-bound evaluation evidence. RoboGoGoGo runs compatible policies and
-makes their behavior inspectable.
+**Train and adapt robot policies, then release exact checkpoints with data lineage
+and measured evidence.** RoboPolicy owns learning, dataset provenance, training
+state and inference releases. [RoboGoGoGo](https://github.com/RoboGoGoGo/RoboGoGoGo)
+owns environment execution, recordings and fresh simulation evaluations.
 
-Part of the project mission: **robot RSI and general robot intelligence across
-tasks, environments and embodiments**. Training and releases support that research loop; generalization and
-learned improvement remain research objectives. [Mission and priorities](https://github.com/RoboGoGoGo/robogogogo-micro-repo/blob/main/MISSION.md).
+The research mission is robot RSI and general intelligence across tasks,
+environments and robot bodies. Native training, retained experience and independent
+evaluation provide the current foundation. Generalization and learned improvement
+procedures remain research objectives.
 
-Start with the [Panda Lift reference experiment](docs/reference-experiment.md):
-public demonstrations → native BC-RNN training → evaluation → a portable package
-that opens in RoboGoGoGo with its robot and control contract already configured.
+## Choose a training path
 
-[Context learning, fine-tuning and skill acquisition](docs/context-adaptation.md)
-clarifies what changes at inference time versus training, and what remains a
-proposed research integration. A native checkpoint is not automatically a video
-rule learner.
+| Path | Recipes and inputs | Evaluation and deployment |
+|---|---|---|
+| **robomimic** | BC, BC-RNN and IQL on native Lift demonstrations; robot and privileged object state | Native task rollouts; verified portable releases and RoboGoGoGo packages |
+| **LeRobot** | ACT and Diffusion on native SO-100 RGB/state demonstrations | Native inference and held-out prediction objectives; simulator binding remains unpaired |
+| **SmolVLA adaptation** | Pretrained adaptation on SO-100 or LIBERO RGB/state/task text | Native inference/offline validation; pinned public-checkpoint LIBERO simulation has its own [protocol](docs/libero.md) |
+| **Optional ColorReach** | Small GoalBC example with RGB, proprioception and two known instructions | Controlled reaching, process bridge and resume regression checks; [guide](docs/color-reach.md) |
 
-Supported model families include state-based behavior cloning, vision-based
-imitation, offline reinforcement learning and pretrained VLA adaptation. Their
-observation access and verified evaluation routes remain explicit.
+VLA is one model family within this training base. BC, recurrent policies,
+diffusion models and offline RL retain their native algorithms and data formats.
+Online RL and general cross-robot adaptation remain future integrations.
+Run `robopolicy policies` for the recipe catalog and its declared support levels.
+[Training-base guide](docs/training-base.md).
+
+## Start with native training
+
+Use Python **3.12 or 3.13** for the native profiles. Install each framework in its
+own environment. Commands below run from this checkout:
+
+```sh
+git clone https://github.com/RoboGoGoGo/RoboPolicy.git
+cd RoboPolicy
+make setup-robomimic PYTHON=python3.12 TORCH=cpu
+.venv-robomimic/bin/robopolicy policies
+```
+
+For a compatible Linux NVIDIA GPU, use `TORCH=cu126` and select `--device cuda`
+when training. Setup does not install system drivers. Native training profiles
+work independently of the RoboGoGoGo application.
+
+Download the pinned public Lift demonstrations and check training execution:
+
+```sh
+.venv-robomimic/bin/robopolicy dataset download-file \
+  --repo-id amandlek/robomimic --filename v1.5/lift/ph/low_dim_v15.hdf5 \
+  --revision 74fa018461f479cd9fd15b924a16103012096203 \
+  --output runs/lift-data --max-gb 1
+.venv-robomimic/bin/robopolicy train --recipe bc-rnn-lift \
+  --dataset runs/lift-data --output runs/lift-check \
+  --steps 2 --batch-size 2 --seed 0 --device cpu
+```
+
+Two updates check execution, not task competence. The default BC-RNN recipe uses
+30,000 updates. Follow the complete [Panda Lift reference](docs/reference-experiment.md)
+for training, fresh evaluation, release preparation and direct RoboGoGoGo import.
+Use fresh output directories; existing datasets and experiments are preserved.
+
+For vision-based training, use `make setup-lerobot PYTHON=python3.12 TORCH=cpu`
+and its `.venv-lerobot/bin/robopolicy` command with an ACT/Diffusion recipe.
+[Public-data training](docs/public-data.md) and
+[pretrained adaptation/reproduction](docs/public-reproduction.md) specify the data,
+model assets, hardware and evidence limits. Do not combine the two native profiles
+in one environment.
+
+## One training entry point, explicit checks
+
+`robopolicy train --recipe <name-or-json>` routes to the selected native backend.
+`robopolicy upstream train` remains an alias. `--python /path/to/backend/python`
+selects another installed backend environment.
+
+- `--dry-run` verifies the recipe, source inventory, dataset identity and supplied
+  initialization assets without creating a run directory. It does not test native
+  imports, GPU availability or memory capacity.
+- The worker checks its actual RoboPolicy code against the request and verifies
+  the recipe, manifest and dataset files before training and before publishing
+  the checkpoint metadata. Unlisted files cannot silently enter a dataset view;
+  Hub cache files remain separate.
+- Splits are by episode. LeRobot numeric normalization uses training episodes
+  only. Native robomimic train/validation masks must be nonempty and disjoint.
+- A successful process exit must also produce a completed result. Failures keep
+  their logs and explicit run state; incomplete outputs are not advertised as
+  completed training.
+
+An explicit native recipe is required for this path. Omitting `--recipe` retains
+the optional GoalBC example's defaults for compatibility.
+
+## Training state, fine-tuning and inference releases
+
+These artifacts serve different purposes:
+
+| Artifact | What it preserves | Main files / location |
+|---|---|---|
+| **Verified dataset** | Native files, resolved source revision, license and hashes | `dataset-source.json` beside `data/`; suggested `runs/datasets/<name>/` |
+| **Training run** | Recipe, verified inputs, actual worker/runtime provenance, split, configuration and logs | A fresh run directory with `request.json`, `split.json`, `upstream-config.json`, `run.json` and `train.log` |
+| **Training checkpoint** | Framework-native state needed by that framework's resume route | Native checkpoint directory; GoalBC uses inventoried safetensors/JSON state |
+| **Inference release** | Exact inference weights/processors, compatibility binding and checkpoint-bound evidence | `release.json`, `provenance.json`, `workbench.json`, `results/evaluation.json` |
+| **Workbench package** | Verified portable composition for a supported robot/controller pairing | SDK package directory or ZIP installed through RoboGoGoGo **Packages** |
+
+`--init-release` starts fine-tuning with verified parent weights and a **new
+optimizer**. It does not resume training state. Native resume uses the upstream
+trainer and its saved configuration. GoalBC's `--resume` restores verified model,
+optimizer and sampling/RNG state under matching settings. Failed/interrupted
+GoalBC runs retain their last complete checkpoint and can resume into a fresh run.
+[Fine-tuning](docs/finetuning.md) · [ColorReach resume](docs/color-reach.md).
 
 The [shared data standard](https://github.com/RoboGoGoGo/RoboGoGoGo/blob/main/docs/data-standard.md)
-keeps training, execution and storage separate. RoboPolicy produces native training
-artifacts and verified inference releases; RoboGoGoGo consumes compatible releases
-for simulation. Both reuse the independently installable package SDK.
+and [RoboPolicy formats/storage guide](docs/data-formats.md) define the boundaries.
+The independent SDK supplies the same schemas and immutable identities to both
+applications. Run `robopolicy formats` for its machine-readable catalog.
 
-**Use public datasets and established training frameworks independently of any
-simulator.** RoboPolicy preserves native data formats, configs and checkpoints,
-records provenance, and connects compatible models to evaluation. Everything
-runs locally; nothing uploads automatically.
+Datasets, weights, environments, caches and experiment logs remain local and stay
+out of Git. Source, recipes, documentation and scoped validation records
+are tracked. Nothing uploads automatically.
 
-Public data can be used independently of RoboGoGoGo: install the `hub` extra and
-use `robopolicy dataset inspect` / `dataset download` with a Hugging Face dataset
-ID. Downloads preserve LeRobot format and record an immutable revision, license,
-file hashes and a size budget. [Public-data guide](docs/public-data.md).
+## Evaluate and open in RoboGoGoGo
 
-`make setup-lerobot` creates an independent environment for upstream training.
-`make dataset-download` and `make train-upstream` train native LeRobot ACT on
-public SO-100 demonstrations with held-out episodes and training-only numeric
-normalization. The resulting checkpoint works with upstream LeRobot tools.
-
-Two native training backends are implemented:
-
-| Path | What works | Guide |
-|---|---|---|
-| LeRobot | SO-100/LIBERO data → ACT, Diffusion or pretrained SmolVLA → native inference and validation | [Public data](docs/public-data.md) |
-| robomimic | Lift data → BC, BC-RNN or IQL → native simulation evaluation and portable releases | [Manipulation and interoperability](docs/robomimic.md) |
-
-See the [training-base guide](docs/training-base.md) for model families, a unified
-`robopolicy train --recipe ...` command, seed/device controls and provenance.
-`robopolicy policies` lists available recipes and their scope. Pretrained SmolVLA
-fine-tuning and public Diffusion PushT checkpoint re-evaluation are now available;
-see [public data and reproduction](docs/public-reproduction.md). Online RL remains
-a future integration.
-
-[LIBERO multi-task training and simulation](docs/libero.md) adds pinned public
-demonstrations and assets, a SmolVLA adaptation recipe, and native evaluation
-across spatial, object, goal and long-horizon suites.
+For a completed Lift artifact:
 
 ```sh
-make setup-lerobot PYTHON=python3.12 TORCH=cu126
-make dataset-download DATASET=runs/so100
-make train-upstream DATASET=runs/so100 UPSTREAM_RUN=runs/act-so100
+.venv-robomimic/bin/robopolicy upstream evaluate \
+  --artifact runs/lift-check --output runs/lift-check-evaluation \
+  --seeds 200000 200002 --steps 73 --device cpu
 ```
 
-Neither training profile installs RoboGoGoGo. LeRobot and robomimic keep their own
-dependency environments. The [RoboGoGoGo](https://github.com/RoboGoGoGo/RoboGoGoGo)
-visual workbench is an optional consumer of compatible checkpoints, alongside
-native upstream tools. Native robomimic workflows require RoboGoGoGo v0.18.0+.
+A smoke-trained checkpoint may fail the task. Reports keep native successes,
+failures, errors, unknown outcomes, requested seeds, actual steps and checkpoint
+identity. Offline validation loss, simulation task success and language following
+are separate evidence. Unknown outcomes remain unknown; the primary success rate
+uses all requested trials and its confidence interval uses the same denominator.
 
-Fine-tune a downloaded release with the same native recipe and verified public
-dataset: add `--init-release models/my-model` to `robopolicy upstream train`.
-This loads the published weights, checks native compatibility and records parent
-hashes. It starts a new optimizer; it does not resume the original training state.
-See the [fine-tuning guide](docs/finetuning.md).
+Use `release prepare` to attach matching evidence to inference weights. With the
+optional `packages` extra, `release package --archive --evaluation` creates a ZIP
+that preserves the evaluated seeds and cap. Install it in RoboGoGoGo's
+**Packages → Install → Open package workflow**. No simulator or GUI is needed to
+export the package. [Publishing and package commands](docs/publishing.md).
 
-Use `robopolicy release prepare` to build a portable model card, inference weights,
-checkpoint-bound results and simulation binding. `release workflow` generates
-paths after download. [Publishing and evidence organization](docs/publishing.md).
-RoboGoGoGo v0.19.0+ can also inspect/download these bundles directly on its
-Models page and open a native simulation workflow without installing RoboPolicy.
+Supported bindings preserve robot/controller, ordered observations/actions,
+processors, cameras and timing. ACT/SO-100 and other unpaired releases remain
+usable through native LeRobot tools until a simulator binding is verified.
+[Context/adaptation scope](docs/context-adaptation.md).
 
-With the optional `packages` extra, `robopolicy release package` exports a verified
-release as an installable RoboGoGoGo 0.20.0+ workflow, environment or policy package.
-It uses the independent SDK without installing the simulator or GUI. Add
-`--evaluation` to retain the recorded seeds and step cap. See the
-[package export instructions](docs/publishing.md#export-an-installable-workbench-package).
+## Quality and development
 
-[Data formats and output locations](docs/data-formats.md) maps datasets, native
-checkpoints, releases and workbench packages to their consumers. Run
-`robopolicy formats` for the shared reference. Add `--archive` to
-`release package` to create a ZIP that installs directly in RoboGoGoGo's Packages
-page, using the same component schemas and verifier.
-
-This is an early research tool. The optional **GoalBC is not a foundation VLA**. Its reference
-task is reaching above either of two colored cubes with a physical two-joint arm.
-It supports two known instructions, not arbitrary language, grasping or ToolHang.
-It makes the learning-to-simulation path testable before adding larger models.
-
-## Optional ColorReach integration example
-
-Use Python **3.11–3.13** on Linux or macOS (WSL2 on Windows). Python 3.14 is not
-supported by the pinned PyTorch version. From this checkout:
+The [quality audit](docs/quality-audit.md) records fixes, native checks and
+remaining limits. Older ML dependency pins have open advisory findings; native
+runtime replacements still need independent qualification. Passing functional
+checks does not clear every optional training environment for deployment.
 
 ```sh
-make setup PYTHON=python3.12
-make doctor
+make test
+make lint
+make build
+.venv/bin/python scripts/check_release.py
 ```
 
-For a Linux NVIDIA GPU, use `make setup PYTHON=python3.12 TORCH=cu126` instead.
-The installer creates `.venv/` and caches under `runs/setup/`; it does not install
-system packages or drivers. CUDA needs a compatible existing NVIDIA driver.
-CPU training and inference work; macOS uses CPU in this release.
+Development commands use `.venv` and need its `dev` extra; a clean native profile
+can use its own interpreter instead. Native mutation checks are opt-in:
+`ROBOPOLICY_NATIVE_TRAINING=1 .venv/bin/python -m pytest -q tests/test_training_integrity.py -k native_training`.
+These checks use copies of verified local Lift data, retain failed native weights
+and leave the source dataset unchanged. All validation runs locally.
 
-Developing both repositories side by side:
-
-```sh
-make setup PYTHON=python3.12 TORCH=cu126 SETUP_ARGS='--dev --sim-source ../robogogogo'
-```
-
-Alternatively, in an existing Python environment:
-
-```sh
-python -m pip install -r requirements.txt
-```
-
-The requirements file installs this project with the pinned simulation extra.
-PyTorch's default pip distribution may download CUDA libraries on Linux; the
-Make installer explicitly selects CPU or CUDA first. Native camera rendering
-requires working OpenGL/EGL; the CLI selects EGL on Linux. No robot asset or
-external dataset download is needed for the reference task.
-
-## Collect, train and evaluate
-
-```sh
-make collect
-make train DEVICE=auto
-make evaluate
-make workflow
-```
-
-Defaults: 256 training layouts + 32 validation layouts, each with both goals;
-20,000 optimizer steps; evaluation on 32 fresh layouts for each of three
-instruction conditions. Every rollout has a 400-step cap. Training prints action
-and validation loss; evaluation prints native simulated outcomes. Outputs are in
-`runs/color-reach-v1/`. Existing datasets and training/evaluation runs are
-immutable: use `RUN=runs/another-run` to start another experiment.
-
-For the complete repeated experiment in a fresh directory:
-
-```sh
-make experiment RUN=runs/repeated-reference DEVICE=cuda
-```
-
-This collects once, trains seeds 0/1/2 independently, evaluates each checkpoint,
-and saves `experiment.json` plus one workflow per seed. For an installation
-smoke test, reduce `TRAIN_LAYOUTS=8 VALIDATION_LAYOUTS=2 STEPS=10 LAYOUTS=1`;
-that checks execution, not trained performance.
-
-Direct CLI and resuming an interrupted training run:
-
-```sh
-.venv/bin/robopolicy --help
-.venv/bin/robopolicy train --dataset runs/color-reach-v1/data \
-  --output runs/resumed --steps 30000 --device cuda \
-  --resume runs/color-reach-v1/train/checkpoints/step-0020000
-```
-
-Resume restores model, optimizer and sampling/RNG state. Use the same dataset,
-seed, device, batch size and optimizer settings. `--steps` is the target total,
-not additional steps. Checkpoints use safetensors and JSON, include file hashes,
-and are published atomically; `checkpoints/latest.json` points to a complete one.
-
-## Try the learned model in RoboGoGoGo
-
-`make workflow` writes `runs/color-reach-v1/workflow.json`. Start RoboGoGoGo
-**v0.17.0 or later**, open Workbench, click **Import workflow JSON** in the graph
-toolbar, import that file and run it. First use can install its local Gym runtime.
-The graph connects Environment, Goal, Policy, Simulation and an episode report.
-Change the Goal to **Reach above the blue cube.** to try the other instruction.
-The environment's evaluator changes with this recognized goal; unsupported
-instructions are explicitly rejected by this checkpoint.
-
-The workflow launches `.venv/bin/python -m robopolicy serve` in an isolated model
-process. It contains absolute local interpreter/checkpoint paths: regenerate it
-after moving the checkout or transferring a checkpoint. Keep that environment
-installed. Model weights remain separate from RoboGoGoGo. Inspect commands from
-untrusted workflows before running them.
-
-## What the evaluation measures
-
-Train, validation and evaluation seeds are disjoint **layout** splits. Both goals
-and all controls start with identical RGB and robot state for a given seed. Cube
-colors randomly exchange sides, preventing a fixed color-to-direction shortcut.
-Success requires reaching the instructed cube for three consecutive steps;
-reaching the other cube ends that trial as a failure.
-
-| Condition | Model instruction | Why run it |
-|---|---|---|
-| `goal` | Requested red/blue goal | Actual instruction-following score |
-| `fixed-red` | Always red | Detect ignoring changing goals |
-| `swapped` | Opposite goal | Check whether language changes target selection |
-
-Reports include per-trial success and **paired success**: both goals must succeed
-from the same layout. A fixed-target policy cannot pass that pair. Swapped
-instructions are expected to fail the *requested* goal; this is a control.
-See [reference validation](docs/reference-validation.md) for measured runs,
-hardware, recipe and limits.
-
-## GoalBC boundaries and extension points
-
-- Model inputs: RGB, six robot proprioceptive values, actual instruction tokens.
-  Object poses, success flags and teacher information never enter the learner.
-- The scripted teacher uses privileged object poses **only to generate labels**.
-  Dataset provenance records this distinction.
-- `model.py` defines GoalBC; `data.py` verifies episodes and fits the training-only
-  processor; `train.py` handles learning/checkpoints; `policy.py` validates
-  contracts; `bridge.py` implements RoboGoGoGo's model-process API.
-- Contract mismatches fail before control. This checkpoint cannot operate a Panda
-  or Sawyer just because another environment accepts numeric actions.
-- The reference loader materializes frames in memory. It targets small experiments,
-  not streaming multi-terabyte datasets or distributed training.
-- Native ACT, Diffusion, SmolVLA, BC, BC-RNN and IQL training paths have scoped
-  validation records. SmolVLA consumes task text; controlled multi-instruction
-  task evaluation and openpi serving remain future integrations. Existing
-  RoboGoGoGo recordings can use its LeRobot dataset export.
-
-Develop with `make test lint build` after installing `--dev`. See
-[CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Software is
-Apache-2.0; external datasets and model weights retain their own licenses.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and
+[Apache-2.0](LICENSE). External code, datasets and model weights retain their own
+terms. Declare a weights license you can grant when preparing a release.

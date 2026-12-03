@@ -105,6 +105,14 @@ Each native run writes an immutable output directory containing:
 - `external-checkpoint.json` and native checkpoint files: hashes, backend version,
   observation/action context, initialization lineage and training provenance.
 
+Native workers now check their actual RoboPolicy source against the request,
+then verify the recipe, raw manifest and all dataset files before training and
+before publishing checkpoint metadata. Extra files cannot silently join the
+training view. A changed input leaves a failed run and inspectable native files.
+`training_verification` in new checkpoint metadata records worker/runtime identity
+and the verified inventory; inference releases preserve that record. Requests may
+carry a local `source_manifest` path; portable provenance carries its hash.
+
 The training source record includes a content digest plus Git revision and dirty
 state when running from a checkout. An installed wheel retains the content
 digest even without Git metadata. Releases preserve these fields and print them

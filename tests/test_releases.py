@@ -85,6 +85,12 @@ def test_unknown_physical_outcomes_remain_unknown(release_source):
     )
     assert normalized["metrics"]["unknown_outcomes"] == 1
     assert normalized["metrics"]["known_outcomes"] == 1
+    assert normalized["metrics"]["success_rate"] == 0.5
+    assert normalized["metrics"]["known_outcome_success_rate"] == 1
+    assert normalized["metrics"]["wilson_95_interval"] == pytest.approx(wilson_interval(1, 2))
+    assert normalized["metrics"]["known_outcome_wilson_95_interval"] == pytest.approx(
+        wilson_interval(1, 1)
+    )
     assert wilson_interval(0, 0) is None
     lo, hi = wilson_interval(19, 20)
     assert 0.76 < lo < 0.77 and 0.99 < hi < 1
@@ -211,3 +217,18 @@ def test_release_rejects_evidence_for_another_environment(release_source, tmp_pa
     with pytest.raises(ValueError, match="different environment"):
         prepare(release_source, tmp_path / "release")
     assert not (tmp_path / "release").exists()
+
+
+def test_all_unknown_outcomes_keep_the_requested_trial_interval(release_source):
+    report = read_json(release_source[1])
+    report["successes"] = 0
+    for row in report["trials"]:
+        row["success"] = None
+    write_json(release_source[1], report)
+    metrics = normalize_evidence(
+        release_source[1], source_checkpoint_sha256=report["checkpoint_sha256"]
+    )["metrics"]
+    assert metrics["success_rate"] == 0
+    assert metrics["known_outcome_success_rate"] is None
+    assert metrics["wilson_95_interval"] == pytest.approx(wilson_interval(0, 2))
+    assert metrics["known_outcome_wilson_95_interval"] is None

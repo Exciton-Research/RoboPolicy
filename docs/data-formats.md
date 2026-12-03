@@ -125,3 +125,23 @@ and full training reproduction are documented in [public reproduction](public-re
 
 LIBERO state/action/camera conventions and run-local initial-state storage are
 documented in [the LIBERO guide](libero.md).
+
+
+## Worker verification and recovery
+
+New native training requests include the actual local source-manifest path.
+Workers check that manifest, file inventory, recipe and their own RoboPolicy code
+before training and before publishing checkpoint metadata. `training_verification`
+records the checked identities and actual Python/Torch/NumPy versions; releases
+retain it without publisher paths. Historical artifacts without this optional
+metadata remain readable and keep their original provenance status.
+
+Source inventories describe immutable inputs. Keep notes and additional data
+outside a verified source directory, or create a new properly inventoried source.
+Hub `.cache` files do not join the native training view. A changed source leaves
+its failed run and native files available for diagnosis.
+
+GoalBC reference checkpoints require verified `trainer.json` and
+`optimizer.safetensors` for resume. Its run metadata now retains terminal state,
+completed steps, source identity, resume-artifact hash and last complete
+checkpoint. Resume into a fresh run; completed checkpoints stay immutable.

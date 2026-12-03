@@ -1,0 +1,665 @@
+{
+  "schema": "robopolicy-quality-validation-v1",
+  "recorded_at": "2026-12-03T00:55:19.709837+00:00",
+  "status": "functional_checks_passed_runtime_advisories_open",
+  "source": {
+    "base_git_revision": "dce83dd99262f1de98967f9a3fe8a68cf77eb789",
+    "tested_training_code": {
+      "package_version": "0.7.0",
+      "source_sha256": "c9a0baeb47c97b20e6d9c59c77c132b3b29c576ec43af89ca2771f9e57a1d830",
+      "git_revision": "dce83dd99262f1de98967f9a3fe8a68cf77eb789",
+      "git_dirty": true
+    },
+    "tracked_python_sha256": {
+      "src/robopolicy/__init__.py": "b733e7a9883fe9d37936e31dff55d1c5070b873f89e9ccd1e0a67dde9b5de7f4",
+      "src/robopolicy/__main__.py": "599ca5890936bf4a79eb1b285e68cae16b014bdf9f181f87ec8b935788094c01",
+      "src/robopolicy/artifacts.py": "e72ce3da3a03144346ef340238d1f278c39c8838761118e0e31b04ffd737f7bc",
+      "src/robopolicy/benchmark.py": "3447ddc324bfd30ce41bfd31ab3056762eaa0c843060216344761ba2581e3187",
+      "src/robopolicy/bridge.py": "032e7d70473cc7b669212fceecfde43a5233e179a42215a748a53d008c69233a",
+      "src/robopolicy/catalog.py": "18f904d85c0547b8b27cfad562b9c23d7b02f46c43ad39e3208f9f0c4ec10023",
+      "src/robopolicy/data.py": "210ccf44a1067e3755859d8c4256839083cae9d68520807b825ec3b343d9c9b8",
+      "src/robopolicy/evaluate.py": "81023901ddafd71e31f48c3cfb6ff20b2bfde801df7ba43c0e449b4be6a502a4",
+      "src/robopolicy/experiment.py": "3d9081b9ba3b9b2dbe76026b9a68a5559f511977dbf4fe2bb6c7ffe0e7fadb25",
+      "src/robopolicy/finetune.py": "fd05105cb856437ede0d6885f7d6d7d88d77a232729ecb2b838801a19d914a8b",
+      "src/robopolicy/hub.py": "5101a7b2e434683ef0af8fc5e66fd34d567b14074d880289d76b003fdf0d5b11",
+      "src/robopolicy/interop.py": "732bf625ad7bb8e6e17272c5ffdaa85ed9e90a72df92e49fa41589b099d11aeb",
+      "src/robopolicy/lerobot_backend.py": "ae279c76dc99fea3b5a7aca04df4ac170ac2903cfa6721f49fbd70e8e309bd59",
+      "src/robopolicy/libero.py": "f01b673e294516e51c8f30133ae75ce0aae8069fd063ac4a08524d7d2b3acd50",
+      "src/robopolicy/libero_backend.py": "557fe59aa00c2e59c0076267446a29210cbb68831ee63b1d2926f5cef9c83c8c",
+      "src/robopolicy/model.py": "04536dbffd86eb08813f60322c7b7ae9923583e1df68eda3baa8f5ec1f48b392",
+      "src/robopolicy/native_policy.py": "7f3ac307cf0d384c484bd603e02374472034a529283441fd6c16e88f671c9421",
+      "src/robopolicy/packages.py": "69e4d5f64dbe1cd6b5a8ee1ea54e37fa84c92994b5ce70fc67605412b46a96f0",
+      "src/robopolicy/policy.py": "40ce20ac9e97e4f322ac7833b6692c4faaffbb7299ff6c8441e6fa18649d2df1",
+      "src/robopolicy/pretrained.py": "79581e28eedbf30902207c3e32a786c22b97b0e7cabaa7044b8066f53e2776ff",
+      "src/robopolicy/release_hub.py": "bb667a3746a6419f656ae4dc759facf3a7ef5881a939bda677e008731b6711d1",
+      "src/robopolicy/releases.py": "a4862155f0b997803e20b9ac29fdc83e141e42ac76e83a5b0fb2249df3267acd",
+      "src/robopolicy/reproduction.py": "578f021f22c1b02b2e527e158cead7f6852f6fa76fd482faf7f2d88f9c9adb1f",
+      "src/robopolicy/results.py": "c5b2807f1b4447013ec98e027fb8c1a7bc5c6d59157e67782d24f03c885d5a3b",
+      "src/robopolicy/robomimic_backend.py": "7e7aebaa0321bc748bba41e560dcb518a09f6553fd35e2a73c891d02a541f7f7",
+      "src/robopolicy/train.py": "19aa39deb6481b5dc123922e457c86c34df91d12234283c1bc7c221c2c62dfd2",
+      "src/robopolicy/training.py": "b2010756065f9ad1c1b4154e43d043223d86b8db2db8be8c5aaa43c0ed627b7e",
+      "src/robopolicy/upstream.py": "11985aca79e374d2ac27dc2d79aafe6a05b7e288a6a295ec0cc5f5b0776467e8"
+    }
+  },
+  "scope": "Training integrity, recovery and release/execution exchange. No new task-competence, benchmark reproduction, cross-robot generalization or RSI result.",
+  "tests": {
+    "baseline": {
+      "passed": 75,
+      "skipped": 2
+    },
+    "core": {
+      "command": ".venv/bin/python -m pytest -q",
+      "passed": 101,
+      "skipped": 4,
+      "skip_reasons": [
+        "2 optional PyArrow tests",
+        "2 opt-in native training tests"
+      ]
+    },
+    "native": {
+      "command": "ROBOPOLICY_NATIVE_TRAINING=1 .venv/bin/python -m pytest -q tests/test_training_integrity.py -k native_training --basetemp runs/validation/quality-audit-v1/native-pytest",
+      "passed": 3,
+      "deselected": 23,
+      "native_tests": 2,
+      "overlap_core_tests": 1,
+      "note": "Run before addition of the final nonfinite-gradient test. Use a fresh --basetemp when repeating; pytest clears its basetemp."
+    },
+    "pyarrow": {
+      "command": ".venv-lerobot/bin/python -m pytest -q tests/test_upstream.py -k 'statistics or frame_tasks'",
+      "passed": 2,
+      "deselected": 6
+    },
+    "recovery": "RuntimeError and KeyboardInterrupt retain the last complete checkpoint; resumed CPU model tensors equal uninterrupted training exactly.",
+    "checks": [
+      "Ruff lint",
+      "Ruff formatting",
+      "git diff --check",
+      "local Markdown file links",
+      "isolated wheel/sdist archive check"
+    ]
+  },
+  "native_robomimic": {
+    "policy": "BC-MLP",
+    "optimizer_updates": 2,
+    "batch_size": 2,
+    "seed": 7,
+    "device": "cpu",
+    "verification": {
+      "recipe_sha256": "9a04daa8b145c46aeb847f3c7f3b0705663168c5587b943f8922a3400bc6f096",
+      "source_manifest_sha256": "1e6f5662b7470c39aca6f3c34ca60c2ad31ce45931265cf429fc92cef03ee2f9",
+      "verified_dataset_files": 1,
+      "training_code": {
+        "package_version": "0.7.0",
+        "source_sha256": "c9a0baeb47c97b20e6d9c59c77c132b3b29c576ec43af89ca2771f9e57a1d830",
+        "git_revision": "dce83dd99262f1de98967f9a3fe8a68cf77eb789",
+        "git_dirty": true
+      },
+      "runtime_versions": {
+        "python": "3.12.16",
+        "torch": "2.7.1+cu126",
+        "numpy": "2.5.4"
+      }
+    },
+    "post_training_dataset_mutation": {
+      "publication_rejected": true,
+      "native_weights_retained": true,
+      "original_data_unchanged": true,
+      "note": "Only an independently copied HDF5 file was modified after the native trainer returned."
+    }
+  },
+  "native_act": {
+    "optimizer_updates": 2,
+    "batch_size": 2,
+    "seed": 7,
+    "device": "cpu",
+    "initial_execution_check": {
+      "offline_evidence": null,
+      "reason": "Two updates did not reach the built-in recipe evaluation interval."
+    },
+    "final_weight_evaluation": {
+      "schema": "robopolicy-public-data-validation-v1",
+      "dataset": "lerobot/svla_so100_pickplace",
+      "revision": "728583b5eaf9e739a7f119e2def466fa1d552402",
+      "policy": "act",
+      "steps": 2,
+      "model_sha256": "00cb88f55cdfbe0c11882a68c5268a1fcfe32efa637d9b066f993756d4b73c2d",
+      "train_episodes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "validation_episodes": [
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49
+      ],
+      "normalization": "Numeric policy features fitted on training episodes only; RGB uses fixed ImageNet statistics.",
+      "validation": [
+        {
+          "step": 2,
+          "native_eval_loss": 0.619
+        }
+      ],
+      "evaluation_unit": "Capped held-out native ACT VAE objective; logged to four decimal places.",
+      "scope": "Offline prediction only. No physical task success or controlled instruction-following result established."
+    },
+    "maximum_evaluation_samples": 4,
+    "inference": {
+      "status": "passed",
+      "device": "cpu",
+      "shape": [
+        1,
+        6
+      ],
+      "finite": true,
+      "action": [
+        [
+          49.801422119140625,
+          -55.191062927246094,
+          63.040103912353516,
+          76.5190200805664,
+          75.78291320800781,
+          -2.834084987640381
+        ]
+      ],
+      "camera_shapes": {
+        "observation.images.top": [
+          1,
+          3,
+          480,
+          640
+        ],
+        "observation.images.wrist": [
+          1,
+          3,
+          480,
+          640
+        ]
+      },
+      "scope": "Native processor/inference check on a held-out observation; no simulator or robot-control claim."
+    },
+    "release_provenance_verified": true,
+    "workbench_binding": "unpaired",
+    "unsupported_executable_package_export_rejected": true
+  },
+  "fresh_lift_evaluation": {
+    "reference": {
+      "source_checkpoint_sha256": "78a06e926ef49f0c687e19d6db9ba3ed182781e2ca001de1537783835010261b",
+      "seeds": [
+        200000,
+        200002
+      ],
+      "step_cap": 73,
+      "successes": 2,
+      "trials": 2,
+      "actual_steps": [
+        45,
+        50
+      ],
+      "errors": 0
+    },
+    "new_two_update_smoke": {
+      "seeds": [
+        200000,
+        200002
+      ],
+      "step_cap": 8,
+      "successes": 0,
+      "trials": 2,
+      "actual_steps": [
+        8,
+        8
+      ],
+      "errors": 0
+    }
+  },
+  "robogogogo_exchange": {
+    "workspace": "runs/validation/quality-audit-v1/consumer-workspace",
+    "native_robot": "Panda",
+    "environment": "Lift",
+    "camera_resolution": [
+      256,
+      256
+    ],
+    "camera_checks": "Decoded first, middle and final RGB images; frame counters and playback checked in Chromium.",
+    "cases": [
+      {
+        "case": "reference",
+        "job": "33947d97534b4fd2a88349267f9d40e0",
+        "status": "succeeded",
+        "protocol_preserved": true,
+        "outcomes_match": true,
+        "rows": [
+          {
+            "seed": 200000,
+            "steps": 45,
+            "success": true,
+            "archive": "consumer-workspace/jobs/33947d97534b4fd2a88349267f9d40e0/simulate/run/task-000-seed-200000.zip",
+            "sha256": "5412a9aa315ce54ab97c431d45413efb2cfcc0f58b35ff045d4d036dd47cf57b",
+            "frames": {
+              "scene/0": "4e39c3ca7b3152861f5270fa0ee4ff0d934fb8f20f83455c115298840fe08a0b",
+              "scene/22": "71594034e8bb4788b81d9491a5ce1ac7c5399da0e4be694992a03cedd1716046",
+              "scene/45": "ced4ff6108915d363cdb33aa9d1023cea2bf9a5cd1cc84db621d344df40887a8"
+            }
+          },
+          {
+            "seed": 200002,
+            "steps": 50,
+            "success": true,
+            "archive": "consumer-workspace/jobs/33947d97534b4fd2a88349267f9d40e0/simulate/run/task-000-seed-200002.zip",
+            "sha256": "d0e2cefcb63fbd0b447c07fdbcc7937f6ff52845e3eab3828927ab552433f2ff",
+            "frames": {
+              "scene/0": "876685c65fc40c28b110c270787172d6d6c65a05b0b4c122bdceeeb4960def27",
+              "scene/25": "444a31568ae6753a40743ac3b05d451f4d7146ed9d7dbab83abcb373adb1c8cb",
+              "scene/50": "5c5bb966e9f4e90288b4189fc21f26858d160a6e05eaa8934a31a5c8945ced06"
+            }
+          }
+        ],
+        "package_id": "example/robopolicy-quality-reference",
+        "package_version": "0.1.0",
+        "package_zip_sha256": "a3df6f0175e7ac3a8d94441c15967b9b04fa131598cd19f208cac725b38ba517",
+        "package_file_inventory": {
+          "LICENSE": {
+            "bytes": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          },
+          "entry.json": {
+            "bytes": 2980,
+            "sha256": "632ab129a5889c01dc9014e9d13b7170a0e9d7bec23963de6703b9fb24b107cd"
+          },
+          "release/LICENSE": {
+            "bytes": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          },
+          "release/README.md": {
+            "bytes": 2222,
+            "sha256": "4aa3acf08abc83d86d3b7bc6317c89d91ef96e04607414e0b9c6ba19b80476d3"
+          },
+          "release/environment.json": {
+            "bytes": 2573,
+            "sha256": "0243f5a84a757a27798b6c367e596beca4cc6fdff9ecdeb53a5ea54db93c558a"
+          },
+          "release/external-checkpoint.json": {
+            "bytes": 1390,
+            "sha256": "63d91b1ffbdff89fcf305765ec92cfe19625857fce1b9f5a22d7793fced17f8e"
+          },
+          "release/model.safetensors": {
+            "bytes": 7850872,
+            "sha256": "13c97fc5988041eaf71942ad505cb0fdc176db295ca9c05b78a2f5002b7bc07e"
+          },
+          "release/native-metadata.json": {
+            "bytes": 8875,
+            "sha256": "64eac70226be6f6ba8f8a1a4f6c66e4dfd6f38f33ec4ff487feddcaa971d1832"
+          },
+          "release/provenance.json": {
+            "bytes": 1124,
+            "sha256": "201c6f4a4a8d3efe1d2b0cf854f638de44e10f4d337bfb6e40b653481c32f048"
+          },
+          "release/release.json": {
+            "bytes": 1720,
+            "sha256": "1d9c9709a3535bb94e93a9cb4e59bf76a18d2b43c1b5f9a2f8a3178e51b5043e"
+          },
+          "release/results/evaluation.json": {
+            "bytes": 1578,
+            "sha256": "b5ef064d13d33d902b3c9eee9f1ca7f7037c2af2e5541e2921d2eb40dd7109af"
+          },
+          "release/training-recipe.json": {
+            "bytes": 5199,
+            "sha256": "456cbab72c598f56f45ed50c84170edfea2ccd140eb6c09452b5e4208b30f7a4"
+          },
+          "release/workbench.json": {
+            "bytes": 446,
+            "sha256": "b9b3ccaff9564e9b15c4b71fba130e1d59907d66f1d3b6d0e51d1c365259bc3e"
+          }
+        }
+      },
+      {
+        "case": "new-lift",
+        "job": "55c88148713845e0a4226548a1286f02",
+        "status": "succeeded",
+        "protocol_preserved": true,
+        "outcomes_match": true,
+        "rows": [
+          {
+            "seed": 200000,
+            "steps": 8,
+            "success": false,
+            "archive": "consumer-workspace/jobs/55c88148713845e0a4226548a1286f02/simulate/run/task-000-seed-200000.zip",
+            "sha256": "4162e28649156b1aba8f5ebb61ecb46202e25a546b66a2059b9f52d5c4847518",
+            "frames": {
+              "scene/0": "4e39c3ca7b3152861f5270fa0ee4ff0d934fb8f20f83455c115298840fe08a0b",
+              "scene/4": "4aa23378455167a3a8cf29b53f5dc4e9ddb49163f3d9a6575c9e02880e85124d",
+              "scene/8": "b5c87521a377a37b6158eddaf1ebe9e107e695e8e349e0d6da61740a7cd907ed"
+            }
+          },
+          {
+            "seed": 200002,
+            "steps": 8,
+            "success": false,
+            "archive": "consumer-workspace/jobs/55c88148713845e0a4226548a1286f02/simulate/run/task-000-seed-200002.zip",
+            "sha256": "7200c552f326de7236a51f5bf1b35e6959a7de2b9c2fb01960db101a255c0738",
+            "frames": {
+              "scene/0": "876685c65fc40c28b110c270787172d6d6c65a05b0b4c122bdceeeb4960def27",
+              "scene/4": "f32155bacb048fd514b07113178c8d21a865803e0509b6058076be77f66fed81",
+              "scene/8": "12cafa7d0450e3ee26d26a4cc0cc315c7ec38d2ddd10b091bf0f9c5ed20c2dcd"
+            }
+          }
+        ],
+        "package_id": "example/robopolicy-quality-new-lift",
+        "package_version": "0.1.0",
+        "package_zip_sha256": "d4fb33fdc78268aef4fa58caa7d3b4e92ca3735c44f46871d20f460f2f737a66",
+        "package_file_inventory": {
+          "LICENSE": {
+            "bytes": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          },
+          "entry.json": {
+            "bytes": 2971,
+            "sha256": "51209c85cae0f1603aac19942204be00db296fde37691f41c9d548609c98139e"
+          },
+          "release/LICENSE": {
+            "bytes": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          },
+          "release/README.md": {
+            "bytes": 2327,
+            "sha256": "fa8ff4befd772d726dda16b20ab94b599b0bb2f10e19330f0a8e16d8f9ccf59f"
+          },
+          "release/environment.json": {
+            "bytes": 2573,
+            "sha256": "0243f5a84a757a27798b6c367e596beca4cc6fdff9ecdeb53a5ea54db93c558a"
+          },
+          "release/external-checkpoint.json": {
+            "bytes": 2397,
+            "sha256": "a4961110e2dabff1509eb14f8cf75be85e784019d1dc67b835ade95311cc6fa0"
+          },
+          "release/model.safetensors": {
+            "bytes": 291420,
+            "sha256": "df8de80bc9e33888026606a1e599ae6c8221ecbd4ecdbd8dab05a53a16ceae75"
+          },
+          "release/native-metadata.json": {
+            "bytes": 8902,
+            "sha256": "e4bd6e2305d14d512312e4a2ec834fc8c9fe7583b0583f8ac45e5696dfa025f4"
+          },
+          "release/provenance.json": {
+            "bytes": 2008,
+            "sha256": "043dadbea198f752edc8a1aa0a23b42203e97b595d522fdb85cf507c9de9b8a0"
+          },
+          "release/release.json": {
+            "bytes": 1713,
+            "sha256": "98ea8fda4d014ce2bfd7d24c21303cc5eb0719c9617552689de2373de1723bc2"
+          },
+          "release/results/evaluation.json": {
+            "bytes": 1577,
+            "sha256": "615ed2fa5e72f3d423be066773f6c0b44a26c4cd2cb5d0567f4ba60f1fe99446"
+          },
+          "release/training-recipe.json": {
+            "bytes": 5214,
+            "sha256": "16b7c882802639576d88b23fff3a4ba6ee823c113d7b092bb4b1c3b1b784d5ee"
+          },
+          "release/workbench.json": {
+            "bytes": 446,
+            "sha256": "b9b3ccaff9564e9b15c4b71fba130e1d59907d66f1d3b6d0e51d1c365259bc3e"
+          }
+        }
+      }
+    ],
+    "browser": {
+      "status": "passed",
+      "checks": [
+        {
+          "case": "reference",
+          "job": "33947d97534b4fd2a88349267f9d40e0",
+          "package_link_valid": true,
+          "seek_first_middle_last": true,
+          "playback_advances": true,
+          "max_frame": 50
+        },
+        {
+          "case": "new-lift",
+          "job": "55c88148713845e0a4226548a1286f02",
+          "package_link_valid": true,
+          "seek_first_middle_last": true,
+          "playback_advances": true,
+          "max_frame": 8
+        }
+      ],
+      "browser_errors": []
+    }
+  },
+  "preservation": {
+    "status": "passed",
+    "datasets": {
+      "lift-ph": {
+        "manifest_sha256": "1e6f5662b7470c39aca6f3c34ca60c2ad31ce45931265cf429fc92cef03ee2f9",
+        "verified_files": 1
+      },
+      "so100": {
+        "manifest_sha256": "1da045dd165f364989752220e33c589a805241e2fe4cfe8393d35aff5a277cdf",
+        "verified_files": 8
+      }
+    },
+    "runtime_metadata_files": {
+      ".venv": 90,
+      ".venv-lerobot": 180,
+      ".venv-robomimic": 134
+    },
+    "scope": "Dataset manifests and all inventoried bytes unchanged; installed distribution METADATA inventories unchanged. No environment packages installed or upgraded."
+  },
+  "dependencies": {
+    "status": "open",
+    "method": "Read-only pip-audit of base installed metadata, plus normalized Torch/TorchVision release versions. Advisory IDs deduplicated by returned ID; aliases retained and not counted as distinct CVEs. No reachability assessment.",
+    "installed_environment": [
+      {
+        "name": "setuptools",
+        "version": "78.1.0",
+        "advisories_by_returned_id": [
+          {
+            "id": "PYSEC-2025-49",
+            "aliases": [
+              "BIT-setuptools-2025-47273",
+              "CVE-2025-47273",
+              "GHSA-5rjg-fvgr-3xxf"
+            ],
+            "fix_versions": [
+              "78.1.1"
+            ]
+          },
+          {
+            "id": "PYSEC-2026-3447",
+            "aliases": [
+              "BIT-setuptools-2026-59890",
+              "CVE-2026-59890",
+              "GHSA-h35f-9h28-mq5c"
+            ],
+            "fix_versions": [
+              "83.0.0"
+            ]
+          },
+          {
+            "id": "GHSA-xmj3-9gf7-h52w",
+            "aliases": [],
+            "fix_versions": [
+              "84.1.0"
+            ]
+          }
+        ]
+      }
+    ],
+    "normalized_framework_releases": [
+      {
+        "name": "torch",
+        "version": "2.7.1",
+        "advisories_by_returned_id": [
+          {
+            "id": "PYSEC-2026-1970",
+            "aliases": [
+              "BIT-pytorch-2025-3730",
+              "CVE-2025-3730",
+              "GHSA-887c-mr87-cxwp"
+            ],
+            "fix_versions": [
+              "2.8.0"
+            ]
+          },
+          {
+            "id": "PYSEC-2025-206",
+            "aliases": [
+              "BIT-pytorch-2025-55554",
+              "CVE-2025-55554"
+            ],
+            "fix_versions": [
+              "2.9.0"
+            ]
+          },
+          {
+            "id": "PYSEC-2025-204",
+            "aliases": [
+              "BIT-pytorch-2025-55552",
+              "CVE-2025-55552"
+            ],
+            "fix_versions": [
+              "2.9.0"
+            ]
+          },
+          {
+            "id": "PYSEC-2026-139",
+            "aliases": [
+              "BIT-pytorch-2026-4538",
+              "CVE-2026-4538"
+            ],
+            "fix_versions": []
+          },
+          {
+            "id": "PYSEC-2025-203",
+            "aliases": [
+              "BIT-pytorch-2025-55551",
+              "CVE-2025-55551"
+            ],
+            "fix_versions": [
+              "2.9.0"
+            ]
+          },
+          {
+            "id": "PYSEC-2025-193",
+            "aliases": [
+              "BIT-pytorch-2025-2999",
+              "CVE-2025-2999",
+              "GHSA-vgrw-7cvw-pwgx"
+            ],
+            "fix_versions": [
+              "2.9.1"
+            ]
+          },
+          {
+            "id": "PYSEC-2025-194",
+            "aliases": [
+              "BIT-pytorch-2025-3000",
+              "CVE-2025-3000",
+              "GHSA-rrmf-rvhw-rf47"
+            ],
+            "fix_versions": [
+              "2.13.0"
+            ]
+          },
+          {
+            "id": "PYSEC-2025-195",
+            "aliases": [
+              "BIT-pytorch-2025-3001",
+              "CVE-2025-3001",
+              "GHSA-qfhq-4f3w-5fph"
+            ],
+            "fix_versions": [
+              "2.10.0"
+            ]
+          },
+          {
+            "id": "PYSEC-2026-2286",
+            "aliases": [
+              "BIT-pytorch-2026-24747",
+              "CVE-2026-24747",
+              "GHSA-63cw-57p8-fm3p"
+            ],
+            "fix_versions": [
+              "2.10.0"
+            ]
+          },
+          {
+            "id": "PYSEC-2026-1856",
+            "aliases": [
+              "BIT-pytorch-2026-24747",
+              "CVE-2026-24747",
+              "GHSA-63cw-57p8-fm3p",
+              "PYSEC-2026-2286"
+            ],
+            "fix_versions": [
+              "2.10.0"
+            ]
+          }
+        ]
+      }
+    ],
+    "skipped_installed_distributions": [
+      "robogogogo",
+      "robogogogo-sdk",
+      "robopolicy",
+      "torch",
+      "torchvision"
+    ],
+    "build_system_minimum": "setuptools>=84.1.0",
+    "isolated_build_version": "setuptools==84.2.1",
+    "runtime_pins_and_environments_changed": false
+  },
+  "evidence_location": "Raw logs, datasets, checkpoints, releases and recordings remain local under runs/validation/quality-audit-v1 and are excluded from Git.",
+  "limitations": [
+    "Native tests reused existing installed environments and cached runtimes; this is not a clean-machine installation check.",
+    "Only short CPU ACT and BC-MLP training checks were added; other recipes were covered by core regression rather than new full training.",
+    "Boundary verification does not lock data or dependency binaries against concurrent writes.",
+    "Two-seed Lift execution checks are not a benchmark estimate.",
+    "Runtime dependency advisories require separately qualified upgrades."
+  ]
+}

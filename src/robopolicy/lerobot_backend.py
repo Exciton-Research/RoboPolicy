@@ -17,6 +17,7 @@ from .artifacts import read_json, relative_file, sha256, write_json
 from .finetune import check_lerobot_contract, lineage, parent_release
 from .pretrained import verified_pretrained
 from .training import resolve_device
+from .upstream import verify_training_request
 
 SMOLVLA_NORMALIZATION = (
     "Numeric state/action statistics fitted on training episodes only; "
@@ -27,8 +28,15 @@ SMOLVLA_NORMALIZATION = (
 def episode_split(rows, selected, fraction):
     if not 0 < fraction < 1:
         raise ValueError("Use a held-out episode fraction between zero and one")
+    indices = [row["episode_index"] for row in rows]
+    if any(type(index) is not int or index < 0 for index in indices) or len(indices) != len(
+        set(indices)
+    ):
+        raise ValueError("Episode metadata requires distinct nonnegative integer indices")
     by_id = {row["episode_index"]: row for row in rows}
     selected = list(sorted(by_id)) if selected is None else selected
+    if any(type(index) is not int or index < 0 for index in selected):
+        raise ValueError("Choose distinct existing episode indices")
     if not selected or len(selected) != len(set(selected)) or not set(selected) <= set(by_id):
         raise ValueError("Choose distinct existing episode indices")
     groups = {}
@@ -289,6 +297,7 @@ def write_offline_evidence(
 
 
 def run(request):
+    verify_training_request(request)
     import torch
 
     version = importlib.metadata.version("lerobot")
@@ -393,6 +402,7 @@ def run(request):
     checkpoint = root / "native-output/checkpoints/last/pretrained_model"
     if not (checkpoint / "model.safetensors").is_file():
         raise ValueError("Trainer returned without a complete native checkpoint")
+    verification = verify_training_request(request)
     metadata = {
         "schema": "robopolicy-external-checkpoint-v1",
         "format": "lerobot-pretrained",
@@ -417,7 +427,8 @@ def run(request):
         "pretrained_source": (request.get("pretrained") or {}).get("source"),
         "model_assets": asset_metadata,
         "recipe_sha256": request.get("recipe_sha256"),
-        "training_code": request.get("training_code"),
+        "training_code": verification["training_code"],
+        "training_verification": verification,
         "training_seed": config["seed"],
         "training_device": config["policy"]["device"],
         "split": split,

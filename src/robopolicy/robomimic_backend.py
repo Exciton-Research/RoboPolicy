@@ -13,6 +13,7 @@ import numpy as np
 from .artifacts import read_json, relative_file, sha256, write_json
 from .finetune import check_robomimic_contract, lineage, parent_release
 from .training import resolve_device
+from .upstream import verify_training_request
 
 
 def load_native_checkpoint(path):
@@ -104,6 +105,7 @@ def verified_checkpoint(artifact):
 
 
 def run(request):
+    verify_training_request(request)
     import h5py
     import torch
     from robomimic.config import config_factory
@@ -191,6 +193,7 @@ def run(request):
         "observation_scope": "Native robomimic policy observations; object/scene fields may include privileged simulator state.",
     }
     write_json(root / "environment.json", definition)
+    verification = verify_training_request(request)
     metadata = {
         "schema": "robopolicy-external-checkpoint-v1",
         "format": "robomimic-native",
@@ -206,7 +209,8 @@ def run(request):
         "source_manifest_sha256": request["source_manifest_sha256"],
         "initialization": lineage(request),
         "recipe_sha256": request.get("recipe_sha256"),
-        "training_code": request.get("training_code"),
+        "training_code": verification["training_code"],
+        "training_verification": verification,
         "training_seed": config.train.seed,
         "training_device": training_device,
         "scope": recipe["scope"],

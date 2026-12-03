@@ -2,11 +2,14 @@
 
 import json
 import os
+import platform
+import re
 import signal
 import subprocess
 import sys
 import threading
 import time
+from importlib import metadata
 from importlib.resources import files
 from pathlib import Path
 
@@ -59,19 +62,83 @@ def load_recipe(name):
     return recipe
 
 
-def verified_source(path):
+def _source_manifest(path):
     path = Path(path).expanduser().resolve()
-    manifest = path / "dataset-source.json" if path.is_dir() else path
+    return path / "dataset-source.json" if path.is_dir() else path
+
+
+def verified_source(path):
+    manifest = _source_manifest(path)
     source = read_json(manifest)
-    if source.get("complete") is not True or source.get("metadata_only") is not False:
+    if (
+        not isinstance(source, dict)
+        or source.get("complete") is not True
+        or source.get("metadata_only") is not False
+    ):
         raise ValueError("Training requires a completed data download, not metadata only")
-    if source.get("format") not in {"lerobot", "robomimic"} or not source.get("downloaded_files"):
-        raise ValueError("Expected a verified native dataset source")
+    inventory = source.get("downloaded_files")
+    if (
+        source.get("format") not in {"lerobot", "robomimic"}
+        or not isinstance(inventory, dict)
+        or not inventory
+    ):
+        raise ValueError("Expected a verified native dataset source with a file inventory")
+    if source["format"] == "robomimic" and (
+        not isinstance(source.get("filename"), str) or source["filename"] not in inventory
+    ):
+        raise ValueError("The native robomimic filename must be in the verified dataset inventory")
     root = manifest.parent / "data"
-    for name, expected in source["downloaded_files"].items():
+    for name, expected in inventory.items():
+        if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
+            raise ValueError("Dataset inventory requires SHA256 file hashes")
         if sha256(relative_file(root, name)) != expected:
             raise ValueError(f"Downloaded dataset changed: {name}")
+    for file in root.rglob("*"):
+        name = file.relative_to(root)
+        if ".cache" in name.parts:
+            continue
+        relative_file(root, name.as_posix())
+        if file.is_symlink() and file.is_dir():
+            raise ValueError(f"Dataset subdirectories cannot be symlinked: {name}")
+        if file.is_file() and name.as_posix() not in inventory:
+            raise ValueError(f"Unlisted dataset file: {name}; keep the verified source immutable")
     return root, source, sha256(manifest)
+
+
+def verify_training_request(request):
+    """Check the actual worker and data before training and before publishing weights."""
+    recipe = request["recipe"]
+    if recipe_identity(recipe) != request.get("recipe_sha256"):
+        raise ValueError("Training recipe changed since the request was created")
+    actual_code = code_identity()
+    requested_code = request.get("training_code") or {}
+    if any(
+        actual_code[key] != requested_code.get(key) for key in ("source_sha256", "package_version")
+    ):
+        raise ValueError(
+            "Selected worker has different RoboPolicy code from the training request; update the selected installation or create a fresh request"
+        )
+    manifest = (
+        request.get("source_manifest") or Path(request["dataset"]).parent / "dataset-source.json"
+    )
+    root, source, digest = verified_source(manifest)
+    if (
+        root.resolve() != Path(request["dataset"]).resolve()
+        or source != request["source"]
+        or digest != request["source_manifest_sha256"]
+    ):
+        raise ValueError("Dataset source changed since the training request was created")
+    return {
+        "recipe_sha256": request["recipe_sha256"],
+        "source_manifest_sha256": digest,
+        "verified_dataset_files": len(source["downloaded_files"]),
+        "training_code": actual_code,
+        "runtime_versions": {
+            "python": platform.python_version(),
+            "torch": metadata.version("torch"),
+            "numpy": metadata.version("numpy"),
+        },
+    }
 
 
 def train_upstream(
@@ -166,6 +233,7 @@ def train_upstream(
         "dataset": str(root),
         "source": source,
         "source_manifest_sha256": source_hash,
+        "source_manifest": str(_source_manifest(dataset)),
         "output": str(output),
         "overrides": {"steps": steps, "batch_size": batch_size, "seed": seed, "device": device},
         "initialization": initialization,
@@ -262,6 +330,10 @@ def run_worker(output, command, status, *, log_name="train.log"):
             if code:
                 raise RuntimeError(f"Upstream worker exited {code}; inspect {output / log_name}")
         result = read_json(output / "result.json")
+        if not isinstance(result, dict) or result.get("status") != "completed":
+            raise RuntimeError(
+                "Native worker did not report a completed result; inspect result.json and the run log"
+            )
         status.update(status="completed", result=result)
     except BaseException as error:
         if process is not None and process.poll() is None:
