@@ -13,7 +13,9 @@ def main():
     parser.add_argument("--torch", choices=["cpu", "cu126", "cu132"], default="cpu")
     parser.add_argument("--sim-source", type=Path, help="Use a local robogogogo checkout")
     parser.add_argument("--dev", action="store_true")
-    parser.add_argument("--profile", choices=["sim", "lerobot", "robomimic", "pi05"], default="sim")
+    parser.add_argument(
+        "--profile", choices=["sim", "lerobot", "robomimic", "pi05", "online"], default="sim"
+    )
     parser.add_argument("--vla", action="store_true", help="Add SmolVLA to the LeRobot profile")
     parser.add_argument(
         "--benchmarks", action="store_true", help="Add public simulator benchmarks to LeRobot"
@@ -22,6 +24,8 @@ def main():
         "--libero", action="store_true", help="Add pinned LIBERO evaluation to LeRobot"
     )
     args = parser.parse_args()
+    if args.profile == "online" and args.torch != "cpu":
+        parser.error("The qualified online SAC setup currently uses --torch cpu")
     if args.profile == "pi05" and args.torch not in {"cpu", "cu132"}:
         parser.error("The PI05 profile uses --torch cpu or cu132")
     if args.profile != "pi05" and args.torch == "cu132":
@@ -39,7 +43,7 @@ def main():
     ):
         parser.error("This CUDA installer supports Linux x86_64; use CPU on other platforms")
     root = Path(__file__).resolve().parents[1]
-    if args.profile != "sim" and args.sim_source:
+    if args.profile not in {"sim", "online"} and args.sim_source:
         parser.error("--sim-source applies to the sim profile")
     environment = root / (".venv" if args.profile == "sim" else ".venv-" + args.profile)
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
@@ -66,7 +70,9 @@ def main():
     torch_args = []
     if sys.platform != "darwin":
         torch_args = ["--index-url", f"https://download.pytorch.org/whl/{args.torch}"]
-    base_torch = "2.14.1" if args.profile == "pi05" else "2.7.1"
+    base_torch = (
+        "2.13.0" if args.profile == "online" else "2.14.1" if args.profile == "pi05" else "2.7.1"
+    )
     torch_version = base_torch if sys.platform == "darwin" else f"{base_torch}+{args.torch}"
     packages = [f"torch=={torch_version}"]
     if args.profile in ("lerobot", "robomimic", "pi05"):
@@ -75,7 +81,13 @@ def main():
         packages.append(f"torchvision=={vision_version}")
     run(python, "-m", "pip", "install", *packages, *torch_args)
     package = str(root) + ("[dev]" if args.dev else "")
-    if args.profile == "lerobot":
+    if args.profile == "online":
+        source = (args.sim_source or root.parent / "robogogogo").expanduser().resolve()
+        if not (source / "pyproject.toml").is_file():
+            parser.error("Online setup needs --sim-source pointing to a RoboGoGoGo 0.22+ checkout")
+        run(python, "-m", "pip", "install", "-e", str(source) + "[online-rl]")
+        package = str(root) + ("[online,dev]" if args.dev else "[online]")
+    elif args.profile == "lerobot":
         extras = ["hub", "lerobot"]
         extras += [name for name in ("vla", "benchmarks", "libero", "dev") if getattr(args, name)]
         package = str(root) + "[" + ",".join(extras) + "]"

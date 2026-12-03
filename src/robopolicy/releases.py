@@ -296,7 +296,9 @@ def _model_card(release, provenance, evidence, workbench):
         "pipeline_tag: robotics",
         "tags: [robotics, "
         + (
-            "offline-rl"
+            "reinforcement-learning"
+            if provenance.get("learning_method") == "online-rl"
+            else "offline-rl"
             if provenance.get("learning_method") == "offline-rl"
             else "imitation-learning"
         )
@@ -358,9 +360,14 @@ by the tokenizer; a single-task fine-tune does not establish general instruction
 """
     code = provenance.get("training_code")
     code_note = (
-        f"Training source SHA256: `{code['source_sha256']}`; Git revision: `{code.get('git_revision')}`; working tree dirty: `{code.get('git_dirty')}`."
+        f"Training source SHA256: `{code['source_sha256']}`. Exact source identities are retained in provenance.json."
         if code
-        else "The original training-code Git revision was not captured."
+        else "The original training-code source identity was not captured."
+    )
+    source_note = (
+        "Experience was generated automatically by native simulator interaction. Reward settings, task/controller contracts and training budgets are retained in provenance.json and training-recipe.json."
+        if provenance.get("learning_method") == "online-rl"
+        else f"Dataset: `{dataset}` at revision `{data.get('revision')}`. Dataset license: `{data.get('license')}`. Training data is not redistributed."
     )
     return (
         "\n".join(header)
@@ -372,7 +379,7 @@ by the tokenizer; a single-task fine-tune does not establish general instruction
 
 Backend: {provenance["backend"]} {provenance["backend_version"]}. Language conditioning: {provenance["language_conditioned"]}. Privileged simulator state: {provenance["privileged_state"]}.
 
-Dataset: `{dataset}` at revision `{data.get("revision")}`. Dataset license: `{data.get("license")}`. Weights license: `{release["license"]}`; see LICENSE. Training data is not redistributed. See provenance.json and training-recipe.json for the source and parameters. {code_note}
+{source_note} Weights license: `{release["license"]}`; see LICENSE. {code_note}
 
 ## Evaluation
 
@@ -393,7 +400,7 @@ Workbench status: **{workbench["status"]}**. {workbench.get("reason", "The workf
 
 {native_usage}
 
-Native LeRobot weights/processors remain directly loadable by LeRobot. The robomimic inference export uses safetensors plus JSON; optimizer state is omitted. No repository-supplied Python code is executed. Runtime versions and controller/observation semantics must match.
+Native LeRobot weights/processors remain directly loadable by LeRobot. The robomimic and SAC inference exports use safetensors plus JSON; private optimizer/replay training state is omitted. No repository-supplied Python code is executed. Runtime versions and controller/observation semantics must match.
 
 Source: [robopolicy](https://github.com/RoboGoGoGo/RoboPolicy), [robogogogo](https://github.com/RoboGoGoGo/RoboGoGoGo).
 """
@@ -423,6 +430,10 @@ def prepare_release(artifact, output, *, evidence, model_id, version, license):
         pending = Path(pending)
         if source["format"] == "robomimic-native":
             identity, provenance, workbench = _prepare_robomimic(artifact, pending)
+        elif source["format"] == "sb3-sac-training":
+            from .online import prepare
+
+            identity, provenance, workbench = prepare(artifact, pending)
         elif source["format"] == "lerobot-pretrained":
             identity, provenance, workbench = _prepare_lerobot(artifact, pending)
         else:
@@ -505,16 +516,16 @@ def release_workflow(release, output, *, python=None, evaluation=False):
     if Path(output).absolute().is_relative_to(folder):
         raise ValueError("Write the generated workflow outside the immutable release directory")
     evidence = read_json(folder / "results/evaluation.json")
-    if binding.get("adapter") == "lerobot-libero":
+    if binding.get("adapter") in {"lerobot-libero", "sb3-online"}:
         from robogogogo_sdk.model_releases import digest, supported_binding, workflow_graph
 
         release = verify_release(folder)
         descriptor = read_json(folder / "external-checkpoint.json")
-        if not supported_binding(binding, descriptor, release["files"], platform_version="0.21.0"):
+        if not supported_binding(binding, descriptor, release["files"], platform_version="0.22.0"):
             raise ValueError("Unsupported LIBERO release binding")
         if python is not None:
             raise ValueError("PI05 release workflows use the managed PI05 runtime")
-        if evaluation:
+        if evaluation and binding["adapter"] == "lerobot-libero":
             raise ValueError(
                 "This LIBERO release has offline evidence; use a fresh RoboGoGoGo evaluation"
             )
@@ -534,8 +545,12 @@ def release_workflow(release, output, *, python=None, evaluation=False):
             },
             parameters,
             folder / "environment.json",
-            steps=280,
-            seeds=[0],
+            steps=evidence["protocol"]["step_cap"]
+            if evaluation
+            else 280
+            if binding["adapter"] == "lerobot-libero"
+            else 400,
+            seeds=evidence["protocol"]["seeds"] if evaluation else [0],
         )
         if Path(output).exists():
             raise ValueError("Choose a fresh workflow output")

@@ -14,6 +14,7 @@ procedures remain research objectives.
 
 | Path | Recipes and inputs | Evaluation and deployment |
 |---|---|---|
+| **Online SAC / HER** | Native robosuite and Gymnasium-Robotics interaction; no demonstrations | Resumable replay/optimizer state, independent native evaluation and portable RoboGoGoGo actors; [guide](docs/online-learning.md) |
 | **robomimic** | BC, BC-RNN and IQL on native Lift demonstrations; robot and privileged object state | Native task rollouts; verified portable releases and RoboGoGoGo packages |
 | **LeRobot** | ACT and Diffusion on native SO-100 RGB/state demonstrations | Native inference and held-out prediction objectives; simulator binding remains unpaired |
 | **SmolVLA adaptation** | Pretrained adaptation on SO-100 or LIBERO RGB/state/task text | Native inference/offline validation; pinned public-checkpoint LIBERO simulation has its own [protocol](docs/libero.md) |
@@ -22,9 +23,12 @@ procedures remain research objectives.
 
 VLA is one model family within this training base. BC, recurrent policies,
 diffusion models and offline RL retain their native algorithms and data formats.
-Online RL and general cross-robot adaptation remain future integrations.
+Online SAC/HER supports explicitly bound manipulation scenes; general cross-robot adaptation remains future work.
 Run `robopolicy policies` for the recipe catalog and its declared support levels.
 [Training-base guide](docs/training-base.md).
+
+For dataset-free interaction learning, use **RoboGoGoGo → Models → Learn through interaction**,
+or `make setup-online` and `robopolicy online train`. [Online learning](docs/online-learning.md).
 
 ## Start with native training
 

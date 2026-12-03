@@ -14,6 +14,24 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("formats", help="Show shared data formats, storage locations and import routes")
     sub.add_parser("policies", help="List policy families, training recipes and their scope")
+    o = sub.add_parser("online", help="Learn robot policies directly from simulator interaction")
+    operations = o.add_subparsers(dest="operation", required=True)
+    t = operations.add_parser("train")
+    choice = t.add_mutually_exclusive_group()
+    choice.add_argument("--config", help="TaskConfig or versioned online request JSON")
+    choice.add_argument("--preset", help="Native RoboGoGoGo manipulation scene ID")
+    t.add_argument("--resume", help="Verified previous run or native online checkpoint")
+    t.add_argument("--output", required=True)
+    t.add_argument("--steps", type=int)
+    t.add_argument("--workers", type=int)
+    t.add_argument("--seed", type=int)
+    t.add_argument("--device", choices=["cpu", "cuda", "auto"])
+    t.add_argument("--eval-seeds", type=int, nargs="+")
+    t.add_argument("--dry-run", action="store_true")
+    e = operations.add_parser("evaluate")
+    e.add_argument("--artifact", required=True)
+    e.add_argument("--output", required=True)
+    e.add_argument("--seeds", type=int, nargs="+")
     p = sub.add_parser("assets", help="Inspect/download pinned simulator meshes and textures")
     assets = p.add_subparsers(dest="operation", required=True)
     for operation in ("inspect", "download"):
@@ -237,6 +255,10 @@ def main(argv=None):
             from .reproduction import reproduce_benchmark
 
             print(json.dumps(reproduce_benchmark(**args), indent=2))
+        elif command == "online":
+            from .online_cli import run
+
+            print(json.dumps(run(**args), indent=2))
         elif command == "model":
             from .pretrained import download_pretrained, inspect_pretrained
 
