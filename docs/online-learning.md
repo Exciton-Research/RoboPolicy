@@ -133,3 +133,9 @@ SIGTERM regression). Its independent fresh evaluation achieved
 100000-transition evaluations also achieved 0/5. This is an unsuccessful learning
 result, not a completed 200000-transition experiment or a reproduced benchmark.
 The original outputs and interruption record remain local.
+
+## Physics and model-based learning
+
+Version 0.10 adds TD-MPC2 latent dynamics and planning, alongside physical
+observations, per-episode diagnostics and controlled mass/friction variation
+from RoboGoGoGo 0.23. [Setup, recovery, data and matched pilot](physics-learning.md).

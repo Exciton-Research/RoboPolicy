@@ -19,10 +19,12 @@ from .artifacts import read_json, relative_file, sha256, write_json
 def code_identity():
     import robogogogo.workbench.gym_backend as gym_native
     import robogogogo.workbench.online_environment as boundary
+    import robogogogo.workbench.physics as physical
     import robogogogo.workbench.robosuite_backend as native
     import robogogogo.workbench.robotics_backend as robotics_native
     import robogogogo.workbench.sac_policy as actor_runtime
     import robogogogo_sdk.online as contract
+    import robogogogo_sdk.physics as physical_contract
     import stable_baselines3.sac.sac as algorithm
 
     return {
@@ -32,6 +34,8 @@ def code_identity():
         "robogogogo.gym_backend": sha256(gym_native.__file__),
         "robogogogo.robotics_backend": sha256(robotics_native.__file__),
         "robogogogo.sac_policy": sha256(actor_runtime.__file__),
+        "robogogogo.physics": sha256(physical.__file__),
+        "robogogogo_sdk.physics": sha256(physical_contract.__file__),
         "robogogogo_sdk.online": sha256(contract.__file__),
         "stable_baselines3.sac": sha256(algorithm.__file__),
     }
@@ -103,6 +107,7 @@ def preserve_rng():
 
 def evaluate_model(model, request, definition, env_normalization=None):
     from robogogogo.workbench.online_environment import OnlineEnvironment
+    from robogogogo.workbench.physics import PhysicsSummary
     from robogogogo.workbench.sac_policy import normalize
 
     rows = []
@@ -110,7 +115,11 @@ def evaluate_model(model, request, definition, env_normalization=None):
         env = OnlineEnvironment(request["environment"])
         try:
             for seed in request["eval_seeds"]:
-                obs, _ = env.reset(seed=seed)
+                obs, reset_info = env.reset(seed=seed)
+                if hasattr(model, "reset_episode"):
+                    model.reset_episode(seed)
+                physical = PhysicsSummary(env.config.control_hz)
+                physical.observe(reset_info.get("physics"))
                 initial = obs["observation"] if isinstance(obs, dict) else obs
                 row = {
                     "seed": seed,
@@ -126,11 +135,14 @@ def evaluate_model(model, request, definition, env_normalization=None):
                     value = normalize(obs, env_normalization or {"enabled": False})
                     action, _ = model.predict(value, deterministic=True)
                     obs, reward, terminated, truncated, info = env.step(action)
+                    physical.observe(info.get("diagnostics", {}).get("physics"))
                     row["steps"] += 1
                     row["return"] += float(reward)
                     row["success"] = info["native_success"]
                     if terminated or truncated:
                         break
+                if physical.value:
+                    row["physics"] = physical.to_dict()
                 rows.append(row)
         finally:
             env.close()
@@ -445,6 +457,16 @@ def train(request, output, *, resume=None):
             def _on_step(self):
                 nonlocal last_eval, last_save, last_progress
                 steps = self.num_timesteps
+                for native_info in self.locals.get("infos", []):
+                    if native_info.get("physical_episode"):
+                        with (root / "episodes.jsonl").open("a") as stream:
+                            stream.write(
+                                json.dumps(
+                                    {"steps": steps, **native_info["physical_episode"]},
+                                    allow_nan=False,
+                                )
+                                + "\n"
+                            )
                 if steps - last_progress >= 100 or cancelled:
                     state.update(steps=steps, elapsed_seconds=time.time() - started)
                     write_json(root / "run.json", state)
@@ -455,6 +477,14 @@ def train(request, output, *, resume=None):
                         "transitions_per_second": steps / max(state["elapsed_seconds"], 1),
                         "updates": model._n_updates,
                     }
+                    metrics["physics/active_grasps"] = sum(
+                        info.get("diagnostics", {}).get("physics", {}).get("active_grasps", 0)
+                        for info in self.locals.get("infos", [])
+                    )
+                    metrics["physics/objects_placed"] = sum(
+                        info.get("diagnostics", {}).get("physics", {}).get("objects_placed", 0)
+                        for info in self.locals.get("infos", [])
+                    )
                     metrics.update(
                         {
                             k: float(v)
@@ -629,7 +659,9 @@ def prepare(artifact, output):
         "status": "supported",
         "adapter": "sb3-online",
         "profile": definition["profile"],
-        "minimum_robogogogo": "0.22.0",
+        "minimum_robogogogo": "0.23.0"
+        if "physics" in definition["task_config"].get("kwargs", {})
+        else "0.22.0",
         "environment": "environment.json",
         "environment_sha256": environment_sha,
         "runtime_versions": RUNTIME,

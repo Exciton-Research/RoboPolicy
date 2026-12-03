@@ -22,6 +22,7 @@ def main(argv=None):
     choice.add_argument("--preset", help="Native RoboGoGoGo manipulation scene ID")
     t.add_argument("--resume", help="Verified previous run or native online checkpoint")
     t.add_argument("--output", required=True)
+    t.add_argument("--algorithm", choices=["sac", "tdmpc2"])
     t.add_argument("--steps", type=int)
     t.add_argument("--workers", type=int)
     t.add_argument("--seed", type=int)

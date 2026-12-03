@@ -434,6 +434,10 @@ def prepare_release(artifact, output, *, evidence, model_id, version, license):
             from .online import prepare
 
             identity, provenance, workbench = prepare(artifact, pending)
+        elif source["format"] == "tdmpc2-training":
+            from .model_based import prepare
+
+            identity, provenance, workbench = prepare(artifact, pending)
         elif source["format"] == "lerobot-pretrained":
             identity, provenance, workbench = _prepare_lerobot(artifact, pending)
         else:
@@ -516,12 +520,12 @@ def release_workflow(release, output, *, python=None, evaluation=False):
     if Path(output).absolute().is_relative_to(folder):
         raise ValueError("Write the generated workflow outside the immutable release directory")
     evidence = read_json(folder / "results/evaluation.json")
-    if binding.get("adapter") in {"lerobot-libero", "sb3-online"}:
+    if binding.get("adapter") in {"lerobot-libero", "sb3-online", "tdmpc2-native"}:
         from robogogogo_sdk.model_releases import digest, supported_binding, workflow_graph
 
         release = verify_release(folder)
         descriptor = read_json(folder / "external-checkpoint.json")
-        if not supported_binding(binding, descriptor, release["files"], platform_version="0.22.0"):
+        if not supported_binding(binding, descriptor, release["files"], platform_version="0.23.0"):
             raise ValueError("Unsupported LIBERO release binding")
         if python is not None:
             raise ValueError("PI05 release workflows use the managed PI05 runtime")

@@ -102,7 +102,7 @@ def test_native_online_resume_and_safe_actor_match_native_sac(tmp_path):
     package = from_release(
         tmp_path / "release", tmp_path / "package", identity="test/online-native", evaluation=True
     )
-    assert package["platform"]["min"] == "0.22.0"
+    assert package["platform"]["min"] == "0.23.0"
     assert not any(p.suffix in {".pt", ".npz", ".pkl"} for p in (tmp_path / "release").rglob("*"))
     assert read_json(tmp_path / "release/results/evaluation.json")["metrics"]["trials"] == 1
 

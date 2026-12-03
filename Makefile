@@ -21,6 +21,7 @@ help:
 	@echo 'make setup                  Create local .venv (Python 3.11–3.13, CPU)'
 	@echo 'make setup TORCH=cu126       Install CUDA PyTorch on Linux x86_64'
 	@echo 'make setup-lerobot TORCH=cu126  Independent upstream training environment'
+	@echo 'make setup-model-based     Separate native TD-MPC2 CPU learning environment'
 	@echo 'make setup-online           Separate native SAC learning environment'
 	@echo 'make setup-pi05 TORCH=cu132  Separate current PI05 CUDA training profile'
 	@echo 'make setup-robomimic TORCH=cu126  Public manipulation data/native checkpoints'
@@ -73,3 +74,7 @@ setup-pi05:
 .PHONY: setup-online
 setup-online:
 	$(PYTHON) scripts/setup.py --profile online --torch cpu $(SETUP_ARGS)
+
+.PHONY: setup-model-based
+setup-model-based:
+	$(PYTHON) scripts/setup.py --profile model-based --torch cpu $(SETUP_ARGS)

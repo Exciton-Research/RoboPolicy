@@ -94,6 +94,7 @@ def normalize_evidence(path, *, source_checkpoint_sha256, environment_sha256=Non
                         "success",
                         "return",
                         "initial_state_sha256",
+                        "physics",
                         "status",
                         "error",
                     )

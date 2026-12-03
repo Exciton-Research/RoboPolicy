@@ -14,6 +14,7 @@ procedures remain research objectives.
 
 | Path | Recipes and inputs | Evaluation and deployment |
 |---|---|---|
+| **Online TD-MPC2** | Native robosuite interaction, latent dynamics learning and model-predictive control; no demonstrations | Resumable model/replay/optimizer state, portable RoboGoGoGo planner and physical-condition evaluation; [guide](docs/physics-learning.md) |
 | **Online SAC / HER** | Native robosuite and Gymnasium-Robotics interaction; no demonstrations | Resumable replay/optimizer state, independent native evaluation and portable RoboGoGoGo actors; [guide](docs/online-learning.md) |
 | **robomimic** | BC, BC-RNN and IQL on native Lift demonstrations; robot and privileged object state | Native task rollouts; verified portable releases and RoboGoGoGo packages |
 | **LeRobot** | ACT and Diffusion on native SO-100 RGB/state demonstrations | Native inference and held-out prediction objectives; simulator binding remains unpaired |
@@ -23,7 +24,7 @@ procedures remain research objectives.
 
 VLA is one model family within this training base. BC, recurrent policies,
 diffusion models and offline RL retain their native algorithms and data formats.
-Online SAC/HER supports explicitly bound manipulation scenes; general cross-robot adaptation remains future work.
+Online SAC/HER and TD-MPC2 support explicitly bound manipulation scenes; general cross-robot adaptation remains future work.
 Run `robopolicy policies` for the recipe catalog and its declared support levels.
 [Training-base guide](docs/training-base.md).
 
