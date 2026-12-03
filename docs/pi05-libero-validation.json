@@ -1,0 +1,187 @@
+{
+  "schema": "robogogogo-pi05-foundation-validation-v1",
+  "date": "2026-12-03",
+  "status": "passed",
+  "scope": "Native training-to-release-to-execution integration on two existing LIBERO tasks, one seed each. No benchmark reproduction, improvement over the frozen parent, held-out-task generalization, or RSI claim.",
+  "sources": {
+    "model": {
+      "repo_id": "lerobot/pi05-libero",
+      "revision": "9ba5431256f4136a01c224ab0307b0d3035cc92c"
+    },
+    "dataset": {
+      "repo_id": "lerobot/libero",
+      "revision": "a1aaacb7f6cd6ee5fb43120f673cebb0cfea7dd4"
+    },
+    "tokenizer": {
+      "source_url": "https://storage.googleapis.com/big_vision/paligemma_tokenizer.model",
+      "original_sha256": "8986bb4f423f07f8c7f70d0dbe3526fb2316056c17bae71b1ea975e77a168fc6"
+    }
+  },
+  "training": {
+    "updates": 200,
+    "batch_size": 2,
+    "seed": 0,
+    "train_episodes": 1340,
+    "held_out_episodes": 353,
+    "native_eval_loss_step_200": 0.0598,
+    "eval_sample_cap": 16,
+    "total_parameters": 4143404816,
+    "trainable_parameters": 693422112,
+    "hardware": "NVIDIA RTX A6000, 48 GB",
+    "runtime": {
+      "lerobot": "0.7.0",
+      "torch": "2.14.1+cu132",
+      "transformers": "5.22.2"
+    },
+    "frozen_parameter_check": {
+      "frozen_vlm_tensors": 604,
+      "frozen_vlm_differences": [],
+      "changed_action_expert_tensors": 208,
+      "native_key_normalization": "Transformers removes vision_tower.vision_model nesting; parameter values compared after dtype conversion",
+      "status": "passed"
+    }
+  },
+  "release": {
+    "model_id": "pi05-libero-adaptation-200",
+    "version": "0.1.0",
+    "license": "gemma",
+    "release_sha256": "415443d89bcc0004c5dfe841b814d7fdb36be829b589da949df006a0022b5cd4",
+    "checkpoint_sha256": "8639eafed831da2ca2f8c15a286b2d916e53a0dd6a6a4feae10486071ed0453b",
+    "weight_sha256": "8639eafed831da2ca2f8c15a286b2d916e53a0dd6a6a4feae10486071ed0453b",
+    "portable_tokenizer": true,
+    "gemma_terms_notice_and_prohibited_use_retained": true
+  },
+  "consumer": {
+    "fresh_managed_runtime": true,
+    "robopolicy_installed": false,
+    "profile": "pi05-lerobot-torch214-cu132",
+    "cases": [
+      {
+        "task": "libero_spatial/0",
+        "seed": 0,
+        "max_steps": 280,
+        "steps": 74,
+        "native_success": true,
+        "errors": 0,
+        "episode_sha256": "e656b145d2ba15d6460c0f0649606bbbfdee9d044c45c77990fec63e44d2a795",
+        "decoded_frames": [
+          0,
+          37,
+          74
+        ],
+        "all_archived_frames_verified": true,
+        "camera_shapes": {
+          "agentview": [
+            256,
+            256,
+            3
+          ],
+          "robot0_eye_in_hand": [
+            256,
+            256,
+            3
+          ]
+        },
+        "policy_runtime": {
+          "family": "\u03c00.5",
+          "experimental_transfer": false,
+          "training_domain": "LIBERO",
+          "recipe": "pi05-libero",
+          "revision": null,
+          "checkpoint_source": "verified portable RoboPolicy release",
+          "uses_instruction": true,
+          "action_chunk_steps": 10,
+          "torch_compile": false,
+          "lerobot": "0.7.0",
+          "torch": "2.14.1+cu132",
+          "device": "cuda",
+          "backbone_revision": null,
+          "action_bounds_policy": "clip checkpoint outputs to native [-1,1] bounds",
+          "adapter": "LIBERO EEF position/axis-angle/gripper, canonical two-camera RGB, saved processors and native OSC actions",
+          "release_sha256": "415443d89bcc0004c5dfe841b814d7fdb36be829b589da949df006a0022b5cd4",
+          "execution_profile": "pi05-libero-v1",
+          "instruction_override": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+          "effective_instruction": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+          "native_task_instruction": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+          "success_scope": "native simulator task; user goal is not independently evaluated",
+          "language_input": {
+            "instruction": "pick up the black bowl between the plate and the ramekin and place it on the plate",
+            "token_sha256": "07a3a8b64a3bca3a004b0bda175cf38c8f31da57b80d19d04b382c1246047b70",
+            "token_count": 57
+          },
+          "clipped_action_steps": 21,
+          "clipped_action_dimensions": 21
+        },
+        "mean_inference_seconds": 0.5845416482204471,
+        "p95_inference_seconds": 0.23882002783939232,
+        "wall_seconds": 438.23825558903627
+      },
+      {
+        "task": "libero_spatial/1",
+        "seed": 0,
+        "max_steps": 280,
+        "steps": 113,
+        "native_success": true,
+        "errors": 0,
+        "episode_sha256": "65fbb4f9af57c98adf8c53da1848137d0637a2e454f0908e7fc874eabbec9ff0",
+        "decoded_frames": [
+          0,
+          56,
+          113
+        ],
+        "all_archived_frames_verified": true,
+        "camera_shapes": {
+          "agentview": [
+            256,
+            256,
+            3
+          ],
+          "robot0_eye_in_hand": [
+            256,
+            256,
+            3
+          ]
+        },
+        "policy_runtime": {
+          "family": "\u03c00.5",
+          "experimental_transfer": false,
+          "training_domain": "LIBERO",
+          "recipe": "pi05-libero",
+          "revision": null,
+          "checkpoint_source": "verified portable RoboPolicy release",
+          "uses_instruction": true,
+          "action_chunk_steps": 10,
+          "torch_compile": false,
+          "lerobot": "0.7.0",
+          "torch": "2.14.1+cu132",
+          "device": "cuda",
+          "backbone_revision": null,
+          "action_bounds_policy": "clip checkpoint outputs to native [-1,1] bounds",
+          "adapter": "LIBERO EEF position/axis-angle/gripper, canonical two-camera RGB, saved processors and native OSC actions",
+          "release_sha256": "415443d89bcc0004c5dfe841b814d7fdb36be829b589da949df006a0022b5cd4",
+          "execution_profile": "pi05-libero-v1",
+          "instruction_override": "pick up the black bowl next to the ramekin and place it on the plate",
+          "effective_instruction": "pick up the black bowl next to the ramekin and place it on the plate",
+          "native_task_instruction": "pick up the black bowl next to the ramekin and place it on the plate",
+          "success_scope": "native simulator task; user goal is not independently evaluated",
+          "language_input": {
+            "instruction": "pick up the black bowl next to the ramekin and place it on the plate",
+            "token_sha256": "ccd79a85b8709d00e21433f2cece575e3eecd74841c29460684c2c91aa821260",
+            "token_count": 56
+          },
+          "clipped_action_steps": 17,
+          "clipped_action_dimensions": 17
+        },
+        "mean_inference_seconds": 0.28693440179670215,
+        "p95_inference_seconds": 0.29507571700960394,
+        "wall_seconds": 474.29389443597756
+      }
+    ]
+  },
+  "limits": [
+    "Two tasks are within the public model and adaptation task distribution.",
+    "Only one declared seed per task; no matched frozen-parent comparison.",
+    "Initial setup, repeated full-file verification and weight loading can take several minutes.",
+    "Other robot bodies/controllers, real hardware and other operating systems remain unqualified."
+  ]
+}

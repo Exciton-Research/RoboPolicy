@@ -91,3 +91,21 @@ At update 200 the capped native held-out objective was approximately 0.0598.
 This is adaptation of an already trained multi-task checkpoint, not pretraining
 reproduction or evidence that fine-tuning improves it. A task/seed comparison
 against the frozen public parent remains necessary for an improvement claim.
+
+
+The prepared release was discovered through RoboGoGoGo's local Models library
+and executed in a fresh managed consumer runtime with no RoboPolicy dependency.
+Both native tasks used seed 0 and a 280-step cap:
+
+| Task | Native success | Recorded steps |
+|---|---|---:|
+| LIBERO Spatial 0 | Yes | 74 |
+| LIBERO Spatial 1 | Yes | 113 |
+
+Every archived frame passed episode validation; the initial, middle and final
+frames from both cameras were also decoded. The direct tensor comparison found
+all 604 VLM tensors unchanged after native key/dtype conversion and 208 changed
+action-expert tensors. [Exact identities and scoped evidence](pi05-libero-validation.json).
+The two tasks belong to the existing training/model distribution. Multiple seeds,
+a matched frozen-parent comparison and held-out tasks remain necessary research
+checks. Cold verification and loading took minutes on this machine.
