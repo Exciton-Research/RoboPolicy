@@ -8,7 +8,7 @@ unsupervised learning. RSI and automatic cross-robot transfer remain research wo
 
 ## Start in the browser
 
-Run RoboGoGoGo and open **Models → Learn through interaction**. Choose the robot
+Run RoboGoGoGo and open **Train**. Choose the robot
 and task, interaction budget, parallel workers and evaluation episodes, then
 start. **Simulators → Train through interaction** preselects a scene. Kinova3
 sorting uses the full native PickPlace task with milk, bread, cereal and can.

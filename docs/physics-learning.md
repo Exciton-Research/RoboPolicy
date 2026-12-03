@@ -9,7 +9,7 @@ unsupervised learning or demonstrated general robot intelligence.
 
 ## Start
 
-The browser entry is **RoboGoGoGo → Models → Learn through interaction**. Select
+The browser entry is **RoboGoGoGo → Train**. Select
 TD-MPC2 for latent dynamics learning/planning, or SAC for direct policy learning.
 PickPlace tasks offer contact/velocity/grasp inputs and mass/friction variation.
 Completed runs export their exact model automatically. **Run learned policy**
@@ -142,6 +142,6 @@ starts at the warmup boundary. Architectures, normalization and planning compute
 differ. Runtime totals include setup/evaluations and shared-host contention.
 [Exact protocol, hashes and all fresh trial outcomes](validation/physics-learning-0.10.json).
 
-The three exact checkpoints appear in RoboGoGoGo **Models → Trained locally** as `pickplace-sac-state-pilot`,
+The three exact checkpoints appear in RoboGoGoGo **Library → Models → Trained locally** as `pickplace-sac-state-pilot`,
 `pickplace-sac-physics-pilot` and `pickplace-tdmpc2-physics-pilot`. Their evidence
 shows zero successes; they are retained experiments, not task-solving starters.

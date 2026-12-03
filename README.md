@@ -28,7 +28,7 @@ Online SAC/HER and TD-MPC2 support explicitly bound manipulation scenes; general
 Run `robopolicy policies` for the recipe catalog and its declared support levels.
 [Training-base guide](docs/training-base.md).
 
-For dataset-free interaction learning, use **RoboGoGoGo → Models → Learn through interaction**,
+For dataset-free interaction learning, use **RoboGoGoGo → Train**,
 or `make setup-online` and `robopolicy online train`. [Online learning](docs/online-learning.md).
 
 ## Start with native training
