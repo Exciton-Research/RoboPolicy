@@ -5,7 +5,7 @@ defines project ownership, compatibility gates and reuse across local, remote an
 hosted environments. RoboPolicy owns learning and release production; RoboGoGoGo
 owns execution and recording; the independent SDK owns portable package contracts.
 
-Training accepts the declared native dataset/recipe contract and writes a new run.
+Data-based training accepts the declared native dataset/recipe contract and writes a new run.
 Simulation consumes a verified inference release through a compatible adapter.
 A resume checkpoint retains optimizer/scheduler/RNG state; an inference release
 does not imply resumability. Matching action dimensions alone does not establish
@@ -54,7 +54,7 @@ For training on workbench recordings, export through robogogogo's LeRobot node o
 Datasets page. Keep the accompanying `robogogogo.json` contract with the dataset.
 It records robot/state/action/camera meaning and source episode hashes. Numeric
 shape agreement alone is not a compatible controller or embodiment. Training
-profiles currently require their declared dataset/recipe contracts; this does not
+profiles for data-based training require their declared dataset/recipe contracts; this does not
 add a universal trainer for every workbench dataset or policy family.
 
 Native recipe runs capture source/recipe digests, actual seed/device and episode

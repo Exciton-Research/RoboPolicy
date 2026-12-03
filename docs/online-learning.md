@@ -106,10 +106,30 @@ Critic loss and process completion are not capability metrics.
 
 A real 100000-transition, four-worker Kinova3 full grocery-sorting run completed
 24750 SAC updates and achieved **0/3** evaluation successes, the same success
-count as its random initial actor. Mean return declined from **1.668** to
+count as its untrained actor. Mean return declined from **1.668** to
 **0.095**. This run validates execution and exposes a learning failure; it does
 not demonstrate learned sorting. The system preserves this result alongside
 checkpoints instead of selecting only successful outcomes. Native tests also
 exercise checkpoint resume, replay/optimizer restoration, actor numerical parity,
 HER reward recomputation and release export. Further task curricula, exploration
 methods and broader algorithms require independent experimental evidence.
+
+Native regression checks are explicit:
+
+```sh
+ROBOPOLICY_ONLINE_NATIVE=1 MUJOCO_GL=egl .venv-online/bin/python -m pytest -q tests/test_online.py
+```
+
+They start real simulators and a learner subprocess. The SIGTERM check requires
+a successful exit within 20 seconds, verifies replay/checkpoint consistency,
+rejects a changed native resume contract and resumes the stopped actor.
+
+A separate FetchPush HER investigation retained a complete checkpoint after
+**110920** transitions and **54458** updates (planned target
+200000; interrupted after exposing the cancellation defect fixed by the native
+SIGTERM regression). Its independent fresh evaluation achieved
+**0/5** successes with mean return
+**-50.0** on seeds 300100–300104. The 50000- and
+100000-transition evaluations also achieved 0/5. This is an unsuccessful learning
+result, not a completed 200000-transition experiment or a reproduced benchmark.
+The original outputs and interruption record remain local.

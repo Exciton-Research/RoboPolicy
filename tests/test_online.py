@@ -212,3 +212,57 @@ def test_native_sigterm_stops_after_complete_replay_transition(tmp_path):
     train(request, tmp_path / "resumed-stop", resume=work)
     result = read_json(tmp_path / "resumed-stop/run.json")
     assert result["status"] == "completed" and result["resumed_steps"] == saved["steps"]
+
+
+@pytest.mark.skipif(
+    os.environ.get("ROBOPOLICY_ONLINE_NATIVE") != "1",
+    reason="Requires every native scene in the qualified online runtime",
+)
+def test_every_offered_online_scene_resets_and_steps_with_native_contract():
+    from robogogogo.workbench.online_environment import OnlineEnvironment
+    from robogogogo.workbench.workflows.graph import presets
+    from robogogogo_sdk.online import validate_definition
+
+    for preset in presets():
+        config = preset["config"]
+        if config["backend"] not in {"robosuite", "gym-robotics"} or config.get("kwargs", {}).get(
+            "policy_profile"
+        ):
+            continue
+        env = OnlineEnvironment(config)
+        try:
+            validate_definition(env.definition())
+            observation, _ = env.reset(seed=99980)
+            result = env.step(np.zeros(env.action_space.shape, np.float32))
+            assert np.isfinite(result[1]), preset["id"]
+            if env.goal:
+                reward = env.compute_reward(
+                    observation["achieved_goal"], observation["achieved_goal"], {}
+                )
+                assert np.isfinite(reward).all(), preset["id"]
+        finally:
+            env.close()
+
+
+@pytest.mark.skipif(
+    os.environ.get("ROBOPOLICY_ONLINE_NATIVE") != "1",
+    reason="Requires native simulator RNG isolation",
+)
+def test_single_worker_native_reset_and_step_preserve_learner_rng():
+    from robogogogo.workbench.online_environment import OnlineEnvironment
+    from robogogogo.workbench.workflows.graph import presets
+
+    config = next(p["config"] for p in presets() if p["id"] == "kinova-groceries")
+    learner_state = np.random.get_state()
+    expected = np.random.random(16)
+    np.random.set_state(learner_state)
+    env = OnlineEnvironment(config)
+    try:
+        first, _ = env.reset(seed=123)
+        env.step(np.zeros(env.action_space.shape, np.float32))
+        repeated, _ = env.reset(seed=123)
+        np.testing.assert_allclose(first, repeated, rtol=0, atol=1e-10)
+        np.testing.assert_array_equal(np.random.random(16), expected)
+    finally:
+        env.close()
+        np.random.set_state(learner_state)

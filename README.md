@@ -43,8 +43,8 @@ make setup-robomimic PYTHON=python3.12 TORCH=cpu
 ```
 
 For a compatible Linux NVIDIA GPU, use `TORCH=cu126` and select `--device cuda`
-when training. Setup does not install system drivers. Native training profiles
-work independently of the RoboGoGoGo application.
+when training. Setup does not install system drivers. LeRobot and robomimic training work independently of the workbench. Online
+learning uses RoboGoGoGo native adapters and can run without a browser.
 
 Download the pinned public Lift demonstrations and check training execution:
 
