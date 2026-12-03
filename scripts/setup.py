@@ -24,6 +24,8 @@ def main():
         "--libero", action="store_true", help="Add pinned LIBERO evaluation to LeRobot"
     )
     args = parser.parse_args()
+    if args.profile == "online" and (sys.platform != "linux" or sys.version_info[:2] != (3, 12)):
+        parser.error("The qualified online SAC profile requires Linux and Python 3.12")
     if args.profile == "online" and args.torch != "cpu":
         parser.error("The qualified online SAC setup currently uses --torch cpu")
     if args.profile == "pi05" and args.torch not in {"cpu", "cu132"}:
@@ -44,7 +46,7 @@ def main():
         parser.error("This CUDA installer supports Linux x86_64; use CPU on other platforms")
     root = Path(__file__).resolve().parents[1]
     if args.profile not in {"sim", "online"} and args.sim_source:
-        parser.error("--sim-source applies to the sim profile")
+        parser.error("--sim-source applies to the sim or online profile")
     environment = root / (".venv" if args.profile == "sim" else ".venv-" + args.profile)
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     cache = root / "runs/setup"

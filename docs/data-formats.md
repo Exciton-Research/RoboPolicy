@@ -145,3 +145,12 @@ GoalBC reference checkpoints require verified `trainer.json` and
 `optimizer.safetensors` for resume. Its run metadata now retains terminal state,
 completed steps, source identity, resume-artifact hash and last complete
 checkpoint. Resume into a fresh run; completed checkpoints stay immutable.
+
+## Online SAC/HER state
+
+The [online guide](online-learning.md#data-and-ownership) defines the shared
+request and native environment definition, inventoried resume checkpoint and
+actor-only inference release. Browser runs live at `W/learning/<id>/work/`;
+completed releases live at `W/models/local/online-<id>/0.1.0/`. CLI runs use the
+explicit output directory. Resume restores replay and optimizer state into a new
+run; it does not change the parent or require a demonstration dataset.

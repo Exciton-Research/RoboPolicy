@@ -17,8 +17,11 @@ from .artifacts import read_json, relative_file, sha256, write_json
 
 
 def code_identity():
+    import robogogogo.workbench.gym_backend as gym_native
     import robogogogo.workbench.online_environment as boundary
     import robogogogo.workbench.robosuite_backend as native
+    import robogogogo.workbench.robotics_backend as robotics_native
+    import robogogogo.workbench.sac_policy as actor_runtime
     import robogogogo_sdk.online as contract
     import stable_baselines3.sac.sac as algorithm
 
@@ -26,6 +29,9 @@ def code_identity():
         "robopolicy.online": sha256(__file__),
         "robogogogo.online_environment": sha256(boundary.__file__),
         "robogogogo.robosuite_backend": sha256(native.__file__),
+        "robogogogo.gym_backend": sha256(gym_native.__file__),
+        "robogogogo.robotics_backend": sha256(robotics_native.__file__),
+        "robogogogo.sac_policy": sha256(actor_runtime.__file__),
         "robogogogo_sdk.online": sha256(contract.__file__),
         "stable_baselines3.sac": sha256(algorithm.__file__),
     }
@@ -277,7 +283,7 @@ def save_checkpoint(root, model, env, request, definition):
     return destination
 
 
-def load_checkpoint(folder, model, env, request):
+def load_checkpoint(folder, model, env, request, *, definition=None):
     import torch
     from safetensors.torch import load_file
 
@@ -286,6 +292,12 @@ def load_checkpoint(folder, model, env, request):
         raise ValueError(
             "Resume must preserve environment, algorithm, workers, seed and hyperparameters"
         )
+    saved_definition = read_json(folder / "environment.json")
+    if definition is not None and any(
+        saved_definition.get(key) != definition.get(key)
+        for key in ("contract_sha256", "observation_kind", "goal_shapes", "runtime_versions")
+    ):
+        raise ValueError("Native environment contract changed since the resume checkpoint")
     state = read_json(folder / "state.json")
     if request["steps"] <= state["steps"]:
         raise ValueError("Resume target must exceed saved interaction steps")
@@ -410,10 +422,10 @@ def train(request, output, *, resume=None):
             verbose=0,
         )
         if resume:
-            parent = load_checkpoint(resume, model, env, request)
+            parent = load_checkpoint(resume, model, env, request, definition=definition)
             state["resumed_from_sha256"] = sha256(checkpoint_folder(resume) / "checkpoint.json")
             state["resumed_steps"] = parent["steps"]
-            env.seed((request["seed"] + model.num_timesteps) % 100000)
+            env.seed((request["seed"] + model.num_timesteps) % (100001 - request["workers"]))
         initial = evaluate_model(model, request, definition, normalization(env))
         write_json(root / "baseline.json", initial)
         state.update(status="running", steps=model.num_timesteps)
@@ -425,6 +437,9 @@ def train(request, output, *, resume=None):
         last_eval = model.num_timesteps
         last_save = model.num_timesteps
         last_progress = -100
+
+        class StopLearning(Exception):
+            """Exit only after the current transition is in the replay buffer."""
 
         class Progress(BaseCallback):
             def _on_step(self):
@@ -451,7 +466,7 @@ def train(request, output, *, resume=None):
                     )
                     with (root / "metrics.jsonl").open("a") as stream:
                         stream.write(json.dumps(metrics, allow_nan=False) + "\n")
-                if steps - last_eval >= request["eval_every"]:
+                if not cancelled and steps - last_eval >= request["eval_every"]:
                     evaluation = evaluate_model(model, request, definition, normalization(env))
                     evaluation["interaction_steps"] = steps
                     write_json(root / f"evaluation-{steps:09d}.json", evaluation)
@@ -466,8 +481,6 @@ def train(request, output, *, resume=None):
                         flush=True,
                     )
                     last_eval = steps
-                if cancelled:
-                    self.model._total_timesteps = self.num_timesteps
                 return True
 
             def _on_rollout_end(self):
@@ -475,12 +488,17 @@ def train(request, output, *, resume=None):
                 if self.num_timesteps - last_save >= request["checkpoint_every"] or cancelled:
                     save_checkpoint(root, model, env, request, definition)
                     last_save = self.num_timesteps
+                if cancelled:
+                    raise StopLearning
 
-        model.learn(
-            total_timesteps=request["steps"] - model.num_timesteps,
-            reset_num_timesteps=not bool(resume),
-            callback=Progress(),
-        )
+        try:
+            model.learn(
+                total_timesteps=request["steps"] - model.num_timesteps,
+                reset_num_timesteps=not bool(resume),
+                callback=Progress(),
+            )
+        except StopLearning:
+            pass
         if code_identity() != source_identity:
             raise ValueError("Online learning source changed while the worker was running")
         checkpoint = save_checkpoint(root, model, env, request, definition)
@@ -598,6 +616,10 @@ def prepare(artifact, output):
     }
     from robogogogo_sdk.online import fingerprint
 
+    state = read_json(root / "run.json")
+    if state.get("resumed_from_sha256"):
+        provenance["resumed_from_checkpoint_sha256"] = state["resumed_from_sha256"]
+        provenance["resumed_steps"] = state["resumed_steps"]
     code = read_json(root / "training-source.json")
     provenance["training_code"] = {"source_sha256": fingerprint(code), "files": code}
     provenance["scope"] = (

@@ -133,3 +133,82 @@ def test_native_goal_rewards_can_be_recomputed_for_hindsight():
         assert float(expected) == result[1]
     finally:
         env.close()
+
+
+@pytest.mark.skipif(
+    os.environ.get("ROBOPOLICY_ONLINE_NATIVE") != "1",
+    reason="Requires pinned online runtime and native simulator subprocess",
+)
+def test_native_sigterm_stops_after_complete_replay_transition(tmp_path):
+    import signal
+    import subprocess
+    import sys
+    import time
+
+    from robogogogo.workbench.workflows.graph import presets
+
+    from robopolicy.online import load_checkpoint, train
+
+    config = copy.deepcopy(next(p["config"] for p in presets() if p["id"] == "kinova-groceries"))
+    config["max_steps"] = 4
+    request = training_request(
+        config,
+        steps=100000,
+        workers=1,
+        learning_starts=0,
+        batch_size=4,
+        buffer_size=200,
+        net_arch=[16, 16],
+        eval_every=100000,
+        checkpoint_every=100000,
+        eval_seeds=[200000],
+    )
+    write_json(tmp_path / "request.json", request)
+    work = tmp_path / "stopped"
+    with (tmp_path / "worker.log").open("wb") as log:
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "robopolicy.online",
+                "--request",
+                str(tmp_path / "request.json"),
+                "--output",
+                str(work),
+            ],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            env={**os.environ, "MUJOCO_GL": "egl", "PYTHONUNBUFFERED": "1"},
+        )
+        try:
+            deadline = time.monotonic() + 120
+            while time.monotonic() < deadline:
+                if (work / "run.json").is_file():
+                    state = read_json(work / "run.json")
+                    if state["status"] == "running" and state["steps"] > 0:
+                        break
+                assert process.poll() is None, (tmp_path / "worker.log").read_text()
+                time.sleep(0.05)
+            else:
+                pytest.fail("Native learner did not reach its first transition")
+            process.send_signal(signal.SIGTERM)
+            assert process.wait(timeout=20) == 0, (tmp_path / "worker.log").read_text()
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+    stopped = read_json(work / "run.json")
+    assert stopped["status"] == "cancelled"
+    assert 0 < stopped["steps"] < request["steps"]
+    checkpoint, _ = verify_checkpoint(work)
+    saved = read_json(checkpoint / "state.json")
+    assert saved["steps"] == stopped["steps"]
+    assert saved["buffer_pos"] == saved["steps"] % saved["buffer_size"]
+    changed = read_json(checkpoint / "environment.json")
+    changed["contract_sha256"] = "0" * 64
+    request["steps"] = saved["steps"] + 8
+    with pytest.raises(ValueError, match="Native environment contract changed"):
+        load_checkpoint(work, None, None, request, definition=changed)
+    train(request, tmp_path / "resumed-stop", resume=work)
+    result = read_json(tmp_path / "resumed-stop/run.json")
+    assert result["status"] == "completed" and result["resumed_steps"] == saved["steps"]

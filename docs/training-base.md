@@ -6,6 +6,10 @@ fixed task can also learn from state and action demonstrations, camera images,
 or offline experience with rewards. Keep those input and learning differences
 explicit when choosing a recipe.
 
+For interaction learning without demonstrations, use the separate
+[online SAC/HER path](online-learning.md). It uses native simulator rewards,
+privileged state, resumable replay/optimizer state and independent evaluation.
+
 ## Available paths
 
 Run `robopolicy policies` to inspect the catalog without importing a simulator or
@@ -26,7 +30,7 @@ The first five recipes do not consume language. SmolVLA consumes task text. Task
 make a policy language-conditioned. GoalBC is a small reference example, not a
 pretrained VLA. SmolVLA pretrained adaptation is available through a pinned public-model path;
 see [public data and reproduction](public-reproduction.md). Broader controlled VLA
-evaluation and online RL remain future work. An upstream framework offering an architecture does not establish
+evaluation remains future work. Online SAC/HER has its own qualified native path. An upstream framework offering an architecture does not establish
 that robopolicy has validated its training, processors, evaluation and export.
 
 The native backends retain their own algorithm implementations:
