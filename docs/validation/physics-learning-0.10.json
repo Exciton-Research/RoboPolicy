@@ -1,0 +1,1040 @@
+{
+  "schema": "robopolicy-physical-comparison-v1",
+  "date": "2026-12-03",
+  "status": "completed",
+  "task": "Native robosuite PickPlace, Kinova3, all four grocery objects",
+  "training_seeds": [
+    0
+  ],
+  "training_conditions": {
+    "mass_scale": 1,
+    "friction_scale": 1,
+    "reward_shaping": true,
+    "max_steps": 400,
+    "warmup": 1000,
+    "batch_size": 256,
+    "workers": 1,
+    "threads": 1
+  },
+  "nominal_evaluation_seeds": [
+    200010,
+    200011,
+    200012
+  ],
+  "fresh_evaluation_seeds": [
+    300010,
+    300011,
+    300012
+  ],
+  "condition_scales": {
+    "nominal": {
+      "mass": 1,
+      "sliding_friction": 1
+    },
+    "heavy": {
+      "mass": 3,
+      "sliding_friction": 1
+    },
+    "slippery": {
+      "mass": 1,
+      "sliding_friction": 0.25
+    }
+  },
+  "runtime_versions": {
+    "torch": "2.13.0",
+    "stable-baselines3": "2.9.2",
+    "gymnasium": "1.4.0",
+    "robosuite": "1.5.2",
+    "mujoco": "3.3.7",
+    "numpy": "1.26.4",
+    "gymnasium-robotics": "1.4.2",
+    "tensordict": "0.8.3"
+  },
+  "upstream_tdmpc2": "332f19e4aba4bffe2dc736f45ea7f7bdc585903a",
+  "results": [
+    {
+      "variant": "sac-state",
+      "algorithm": "sac",
+      "physical_observations": false,
+      "steps": 4000,
+      "updates": 3000,
+      "run_wall_seconds": 363.59033823013306,
+      "checkpoint_sha256": "c4b9a3ff4107709d18fd36be4bab0c0a32741c2fa46fb0e8b7cb15324bdf1a33",
+      "checkpoint_receipt_sha256": "2620def86b6c4f3770b209dacb0cd4d15d3d3d57acc366c0a7745ecd935ee283",
+      "request_sha256": "6a40b2411d692cd567e381273acacc7852b8c305f18d63f82ca4fc3b82b8f56c",
+      "training_source_sha256": "86649dec1449fda8700d645eda835b6fb1d4cf8552feed30f2c223e1d8b23cf1",
+      "baseline": {
+        "successes": 0,
+        "trials": 3,
+        "mean_return": 2.693410840531698
+      },
+      "final_nominal": {
+        "successes": 0,
+        "trials": 3,
+        "mean_return": 0.4757760663672459
+      },
+      "fresh_physical_cases": [
+        {
+          "case": "nominal",
+          "successes": 0,
+          "trials": [
+            {
+              "seed": 300010,
+              "steps": 400,
+              "return": 3.5522278923245754,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "08d22eb00af49d5d04fb291ad50dc49846d3d4a74bcdf938a3911b786f16893b",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            },
+            {
+              "seed": 300011,
+              "steps": 400,
+              "return": 0.11167624868821469,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "fc9040a34241bd3e57eee4c28d2f893a17ce1a2c71ab5da551eb3c0e0ad181f2",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            },
+            {
+              "seed": 300012,
+              "steps": 400,
+              "return": 0.31569856940237745,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "59f0e2e4e10431277182698b2f8339978b9c691c55fbb35d78266668b11a3ef7",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            }
+          ],
+          "mean_return": 1.3265342368050559
+        },
+        {
+          "case": "heavy",
+          "successes": 0,
+          "trials": [
+            {
+              "seed": 300010,
+              "steps": 400,
+              "return": 3.567520897644876,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "08d22eb00af49d5d04fb291ad50dc49846d3d4a74bcdf938a3911b786f16893b",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 3.0,
+                    "Bread": 3.0,
+                    "Cereal": 3.0,
+                    "Can": 3.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.06247238089872603,
+                    "Bread": 0.012400634278109376,
+                    "Cereal": 0.2024019935705329,
+                    "Can": 0.04798863929458333
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            },
+            {
+              "seed": 300011,
+              "steps": 400,
+              "return": 0.11198829427798715,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "fc9040a34241bd3e57eee4c28d2f893a17ce1a2c71ab5da551eb3c0e0ad181f2",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 3.0,
+                    "Bread": 3.0,
+                    "Cereal": 3.0,
+                    "Can": 3.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.06247238089872603,
+                    "Bread": 0.012400634278109376,
+                    "Cereal": 0.2024019935705329,
+                    "Can": 0.04798863929458333
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            },
+            {
+              "seed": 300012,
+              "steps": 400,
+              "return": 0.31636066096959786,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "59f0e2e4e10431277182698b2f8339978b9c691c55fbb35d78266668b11a3ef7",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 3.0,
+                    "Bread": 3.0,
+                    "Cereal": 3.0,
+                    "Can": 3.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.06247238089872603,
+                    "Bread": 0.012400634278109376,
+                    "Cereal": 0.2024019935705329,
+                    "Can": 0.04798863929458333
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            }
+          ],
+          "mean_return": 1.3319566176308202
+        },
+        {
+          "case": "slippery",
+          "successes": 0,
+          "trials": [
+            {
+              "seed": 300010,
+              "steps": 400,
+              "return": 1.5609870559942796,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "4ed74aec789084f443aee0fb79f6602257b9e7dda554fcd21b118e2b8da20d23",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 0.25
+                }
+              }
+            },
+            {
+              "seed": 300011,
+              "steps": 400,
+              "return": 0.12679496839700122,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "8e24fcf81e1cb8123c1842f24dfeb359ae07ed7c84ab9b04706900f82b94c506",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 0.25
+                }
+              }
+            },
+            {
+              "seed": 300012,
+              "steps": 400,
+              "return": 0.5221466346929808,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "e2cde63955aff9d49c8748b267f352a8cdca20a1d3dc07b5cfe4f83efa48f696",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 0.25
+                }
+              }
+            }
+          ],
+          "mean_return": 0.7366428863614205
+        }
+      ],
+      "local_release": "runs/releases/pickplace-sac-state-pilot/0.1.0"
+    },
+    {
+      "variant": "sac-physics",
+      "algorithm": "sac",
+      "physical_observations": true,
+      "steps": 4000,
+      "updates": 3000,
+      "run_wall_seconds": 388.16062116622925,
+      "checkpoint_sha256": "79a320e2dd0a96dad95cbc698eff773bf90b47a0fd3abb5ca0e8985744203598",
+      "checkpoint_receipt_sha256": "0823034b54e2f296a97f8938c3f42e3c8c8c4653588443cbc27a760a4031729d",
+      "request_sha256": "96393f64f2e61c84eb2e31f3d8a102829cdfecdfa598af36ee10dc053dbec9fa",
+      "training_source_sha256": "86649dec1449fda8700d645eda835b6fb1d4cf8552feed30f2c223e1d8b23cf1",
+      "baseline": {
+        "successes": 0,
+        "trials": 3,
+        "mean_return": 0.23205528662974798
+      },
+      "final_nominal": {
+        "successes": 0,
+        "trials": 3,
+        "mean_return": 1.9759170338572225
+      },
+      "fresh_physical_cases": [
+        {
+          "case": "nominal",
+          "successes": 0,
+          "trials": [
+            {
+              "seed": 300010,
+              "steps": 400,
+              "return": 4.939740177528622,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "3f0f880918d22d4d5fdf0e940aa851335a3908f2ea35a09f758885c473315e4f",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 1.543174043873183,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            },
+            {
+              "seed": 300011,
+              "steps": 400,
+              "return": 1.2409721843485377,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "cf6df13a2e681078cfa6e3df5e1dbb37657d52df8b35af71b0dbda2a131b83ab",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            },
+            {
+              "seed": 300012,
+              "steps": 400,
+              "return": 2.639663119089316,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "f821ae7bdf0f4875f7b38e3753b9f8db05207e8ac47e529250991acfda7524f6",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            }
+          ],
+          "mean_return": 2.9401251603221588
+        },
+        {
+          "case": "heavy",
+          "successes": 0,
+          "trials": [
+            {
+              "seed": 300010,
+              "steps": 400,
+              "return": 3.199051548147601,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "3f0f880918d22d4d5fdf0e940aa851335a3908f2ea35a09f758885c473315e4f",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 14.673509529671572,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 3.0,
+                    "Bread": 3.0,
+                    "Cereal": 3.0,
+                    "Can": 3.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.06247238089872603,
+                    "Bread": 0.012400634278109376,
+                    "Cereal": 0.2024019935705329,
+                    "Can": 0.04798863929458333
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            },
+            {
+              "seed": 300011,
+              "steps": 400,
+              "return": 1.293225293564525,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "cf6df13a2e681078cfa6e3df5e1dbb37657d52df8b35af71b0dbda2a131b83ab",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 3.0,
+                    "Bread": 3.0,
+                    "Cereal": 3.0,
+                    "Can": 3.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.06247238089872603,
+                    "Bread": 0.012400634278109376,
+                    "Cereal": 0.2024019935705329,
+                    "Can": 0.04798863929458333
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            },
+            {
+              "seed": 300012,
+              "steps": 400,
+              "return": 2.649201163869867,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "f821ae7bdf0f4875f7b38e3753b9f8db05207e8ac47e529250991acfda7524f6",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 3.0,
+                    "Bread": 3.0,
+                    "Cereal": 3.0,
+                    "Can": 3.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.06247238089872603,
+                    "Bread": 0.012400634278109376,
+                    "Cereal": 0.2024019935705329,
+                    "Can": 0.04798863929458333
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            }
+          ],
+          "mean_return": 2.380492668527331
+        },
+        {
+          "case": "slippery",
+          "successes": 0,
+          "trials": [
+            {
+              "seed": 300010,
+              "steps": 400,
+              "return": 0.8634788819843984,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "8f4d96cece016847f8708f95039a867678c13c49af823b0840492af52602ffb6",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 0.25
+                }
+              }
+            },
+            {
+              "seed": 300011,
+              "steps": 400,
+              "return": 0.8974864207645277,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "e27d423a161ec131d847d23df25bc6a4957e285b9dcd5b7eb937e2902b459bb2",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 0.25
+                }
+              }
+            },
+            {
+              "seed": 300012,
+              "steps": 400,
+              "return": 1.3164351541303903,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "3b35e453ce256cbb189f3248cfa61421ea42909f93df611bd29020389a34654e",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 0.25
+                }
+              }
+            }
+          ],
+          "mean_return": 1.0258001522931055
+        }
+      ],
+      "local_release": "runs/releases/pickplace-sac-physics-pilot/0.1.0"
+    },
+    {
+      "variant": "tdmpc2-physics",
+      "algorithm": "tdmpc2",
+      "physical_observations": true,
+      "steps": 4000,
+      "updates": 3001,
+      "run_wall_seconds": 1396.7547895908356,
+      "checkpoint_sha256": "b8c7be8cad1a3fd61b4d5a4f416fd3d59ec6c44851423e9fe98cc7002a9c3719",
+      "checkpoint_receipt_sha256": "6bd11d64583a2da996ca6ab087146c860ae0cbb82a499f09384b416678afb25e",
+      "request_sha256": "8db2f5fd65ec425ca19b89aab63d1162a117487daa3d3824c1c5cada523ffb2b",
+      "training_source_sha256": "90840d40d60c8f5998ab11790bf87f8968994467cffd58a11af50c8dc76b321e",
+      "baseline": {
+        "successes": 0,
+        "trials": 3,
+        "mean_return": 0.6813549034130487
+      },
+      "final_nominal": {
+        "successes": 0,
+        "trials": 3,
+        "mean_return": 0.1267087252331356
+      },
+      "fresh_physical_cases": [
+        {
+          "case": "nominal",
+          "successes": 0,
+          "trials": [
+            {
+              "seed": 300010,
+              "steps": 400,
+              "return": 0.07687720836630633,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "3f0f880918d22d4d5fdf0e940aa851335a3908f2ea35a09f758885c473315e4f",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            },
+            {
+              "seed": 300011,
+              "steps": 400,
+              "return": 0.8052501520854287,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "cf6df13a2e681078cfa6e3df5e1dbb37657d52df8b35af71b0dbda2a131b83ab",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 115.0486117624723,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            },
+            {
+              "seed": 300012,
+              "steps": 400,
+              "return": 0.09373811943103394,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "f821ae7bdf0f4875f7b38e3753b9f8db05207e8ac47e529250991acfda7524f6",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            }
+          ],
+          "mean_return": 0.3252884932942563
+        },
+        {
+          "case": "heavy",
+          "successes": 0,
+          "trials": [
+            {
+              "seed": 300010,
+              "steps": 400,
+              "return": 0.11952927584189152,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "3f0f880918d22d4d5fdf0e940aa851335a3908f2ea35a09f758885c473315e4f",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 3.0,
+                    "Bread": 3.0,
+                    "Cereal": 3.0,
+                    "Can": 3.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.06247238089872603,
+                    "Bread": 0.012400634278109376,
+                    "Cereal": 0.2024019935705329,
+                    "Can": 0.04798863929458333
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            },
+            {
+              "seed": 300011,
+              "steps": 400,
+              "return": 0.011306505947085238,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "cf6df13a2e681078cfa6e3df5e1dbb37657d52df8b35af71b0dbda2a131b83ab",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 3.0,
+                    "Bread": 3.0,
+                    "Cereal": 3.0,
+                    "Can": 3.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.06247238089872603,
+                    "Bread": 0.012400634278109376,
+                    "Cereal": 0.2024019935705329,
+                    "Can": 0.04798863929458333
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            },
+            {
+              "seed": 300012,
+              "steps": 400,
+              "return": 0.09706647995761103,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "f821ae7bdf0f4875f7b38e3753b9f8db05207e8ac47e529250991acfda7524f6",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 3.0,
+                    "Bread": 3.0,
+                    "Cereal": 3.0,
+                    "Can": 3.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.06247238089872603,
+                    "Bread": 0.012400634278109376,
+                    "Cereal": 0.2024019935705329,
+                    "Can": 0.04798863929458333
+                  },
+                  "sliding_friction_scale": 1.0
+                }
+              }
+            }
+          ],
+          "mean_return": 0.07596742058219592
+        },
+        {
+          "case": "slippery",
+          "successes": 0,
+          "trials": [
+            {
+              "seed": 300010,
+              "steps": 400,
+              "return": 0.08123832018577178,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "8f4d96cece016847f8708f95039a867678c13c49af823b0840492af52602ffb6",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 0.25
+                }
+              }
+            },
+            {
+              "seed": 300011,
+              "steps": 400,
+              "return": 0.013566791891201975,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "e27d423a161ec131d847d23df25bc6a4957e285b9dcd5b7eb937e2902b459bb2",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 0.25
+                }
+              }
+            },
+            {
+              "seed": 300012,
+              "steps": 400,
+              "return": 0.1199687547188087,
+              "success": false,
+              "status": "completed",
+              "initial_state_sha256": "3b35e453ce256cbb189f3248cfa61421ea42909f93df611bd29020389a34654e",
+              "physics": {
+                "grasp_acquisitions": 0,
+                "grasp_losses": 0,
+                "max_objects_placed": 0,
+                "max_gripper_force_N": 0.0,
+                "stable_grasp_object_seconds": 0.0,
+                "lifted_object_seconds": 0.0,
+                "parameters": {
+                  "mass_scales": {
+                    "Milk": 1.0,
+                    "Bread": 1.0,
+                    "Cereal": 1.0,
+                    "Can": 1.0
+                  },
+                  "object_masses_kg": {
+                    "Milk": 0.020824126966242012,
+                    "Bread": 0.004133544759369792,
+                    "Cereal": 0.06746733119017763,
+                    "Can": 0.015996213098194444
+                  },
+                  "sliding_friction_scale": 0.25
+                }
+              }
+            }
+          ],
+          "mean_return": 0.0715912889319275
+        }
+      ],
+      "local_release": "runs/releases/pickplace-tdmpc2-physics-pilot/0.1.0"
+    }
+  ],
+  "local_artifact_root": "runs/physics-learning/matched-pilot",
+  "limits": [
+    "One training seed and 4000 interactions per variant; equal interactions, not equal parameters or compute.",
+    "SAC uses its native normalization and network; TD-MPC2 uses its native 1M state architecture and bounded planner.",
+    "TD-MPC2 updates at warmup boundary while SAC begins afterward: 3001 versus 3000 updates.",
+    "Run wall times include native setup and evaluations. Learners ran concurrently on a shared host; these are not throughput benchmarks.",
+    "All 27 fresh physical-condition trials failed native sorting; no grasp acquisitions or native placements were observed. Force-producing contact occurred in some trials.",
+    "Physics features and a latent model did not establish successful sorting at this budget. No robust control, cross-robot adaptation, algorithm-ranking or RSI claim."
+  ]
+}

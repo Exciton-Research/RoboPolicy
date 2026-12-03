@@ -117,3 +117,31 @@ export and graceful cancellation with replay accounting. They qualify the
 implementation path; task competence and robust control require separate tests.
 The earlier 100000-transition SAC grocery failure remains preserved in the
 [online learning evidence](online-learning.md). RSI orchestration remains deferred.
+
+## Retained 4000-interaction pilot
+
+Each variant completed the same interaction budget on full Kinova3 sorting.
+One training seed was used. Native successes remained **0/3** in every fresh
+physical case, for **0/27** successes overall. Fresh-case mean returns were:
+
+| Variant | Nominal | 3× object mass | 0.25× sliding friction |
+|---|---:|---:|---:|
+| SAC state | 1.327 | 1.332 | 0.737 |
+| SAC with physical inputs | 2.940 | 2.380 | 1.026 |
+| TD-MPC2 with physical inputs | 0.325 | 0.076 | 0.072 |
+
+No fresh trial acquired a native bilateral grasp or recorded a native placement.
+Some policies made force-producing contact; higher shaped return did not translate
+into successful manipulation. These results do not support ranking algorithms
+or claiming robust physical adaptation. They expose an exploration/acquisition
+problem that a lower dynamics-model loss alone does not resolve. Contact-rich
+exploration is a hypothesis for a subsequent controlled experiment.
+
+SAC completed 3000 optimizer updates; TD-MPC2 completed 3001 because its update
+starts at the warmup boundary. Architectures, normalization and planning compute
+differ. Runtime totals include setup/evaluations and shared-host contention.
+[Exact protocol, hashes and all fresh trial outcomes](validation/physics-learning-0.10.json).
+
+The three exact checkpoints appear in RoboGoGoGo **Models → Trained locally** as `pickplace-sac-state-pilot`,
+`pickplace-sac-physics-pilot` and `pickplace-tdmpc2-physics-pilot`. Their evidence
+shows zero successes; they are retained experiments, not task-solving starters.
