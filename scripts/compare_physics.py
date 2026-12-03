@@ -21,6 +21,9 @@ def main():
     parser.add_argument(
         "--evaluate-only", action="store_true", help="Evaluate already completed variants"
     )
+    parser.add_argument(
+        "--variants", nargs="+", choices=["sac-state", "sac-physics", "tdmpc2-physics"]
+    )
     args = parser.parse_args()
     if args.steps < 1001:
         parser.error("Use at least 1001 interactions to exceed random warmup")
@@ -38,6 +41,8 @@ def main():
         ("sac-physics", True, "sac"),
         ("tdmpc2-physics", True, "tdmpc2"),
     ]
+    if args.variants:
+        variants = [v for v in variants if v[0] in args.variants]
     requests = {}
     for name, physical, algorithm in variants:
         environment = copy.deepcopy(config)
@@ -61,7 +66,12 @@ def main():
             eval_seeds=[200010, 200011, 200012],
         )
         requests[name] = request
-        (root / (name + ".json")).write_text(json.dumps(request, indent=2) + "\n")
+        saved_request = root / (name + ".json")
+        if args.evaluate_only:
+            if json.loads(saved_request.read_text()) != request:
+                raise ValueError("Saved comparison request differs from the declared protocol")
+        else:
+            saved_request.write_text(json.dumps(request, indent=2) + "\n")
 
     def train(variant):
         name, _, algorithm = variant
@@ -136,14 +146,24 @@ def main():
                     "physics": [r.get("physics") for r in report["trials"]],
                 }
             )
-        prepare_release(
-            run,
-            root / "releases" / name / "0.1.0",
-            evidence=run / "evaluation.json",
-            model_id="pickplace-" + name + "-pilot",
-            version="0.1.0",
-            license="apache-2.0",
-        )
+        release = root / "releases" / name / "0.1.0"
+        if release.exists():
+            from robogogogo_sdk.model_releases import verify
+
+            existing = verify(release)
+            if existing["files"]["model.safetensors"]["sha256"] != sha256(
+                folder / "model.safetensors"
+            ):
+                raise ValueError("Existing release belongs to another checkpoint")
+        else:
+            prepare_release(
+                run,
+                release,
+                evidence=run / "evaluation.json",
+                model_id="pickplace-" + name + "-pilot",
+                version="0.1.0",
+                license="apache-2.0",
+            )
         state = read_json(run / "run.json")
         results.append(
             {
@@ -151,20 +171,26 @@ def main():
                 "algorithm": algorithm,
                 "physical_observations": physical,
                 "steps": state["steps"],
-                "updates": state.get("updates"),
+                "updates": read_json(folder / "state.json")["updates"],
                 "baseline": read_json(run / "baseline.json"),
                 "evaluation": read_json(run / "evaluation.json"),
                 "physical_cases": cases,
                 "checkpoint_sha256": sha256(folder / "model.safetensors"),
             }
         )
-        print(name, state["status"], cases, flush=True)
+        print(
+            name,
+            state["status"],
+            [{k: v for k, v in case.items() if k != "physics"} for case in cases],
+            flush=True,
+        )
     write_json(
         root / "comparison.json",
         {
             "schema": "robopolicy-physics-pilot-v1",
             "status": "completed",
             "training_seeds": [0],
+            "variants": [v[0] for v in variants],
             "interaction_budget_per_variant": args.steps,
             "scope": "Engineering pilot, one training seed; equal interactions, not equal compute or architecture. Native dense reward and privileged state. No task-learning or generalization conclusion from this budget.",
             "results": results,
