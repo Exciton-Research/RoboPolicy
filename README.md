@@ -17,6 +17,7 @@ procedures remain research objectives.
 | **robomimic** | BC, BC-RNN and IQL on native Lift demonstrations; robot and privileged object state | Native task rollouts; verified portable releases and RoboGoGoGo packages |
 | **LeRobot** | ACT and Diffusion on native SO-100 RGB/state demonstrations | Native inference and held-out prediction objectives; simulator binding remains unpaired |
 | **SmolVLA adaptation** | Pretrained adaptation on SO-100 or LIBERO RGB/state/task text | Native inference/offline validation; pinned public-checkpoint LIBERO simulation has its own [protocol](docs/libero.md) |
+| **π0.5 LIBERO adaptation** | Pinned public multi-task weights, native RGB/state/task data; frozen VLM and trainable action expert | Portable native LIBERO binding and managed RoboGoGoGo GPU execution; [guide](docs/pi05-libero.md) |
 | **Optional ColorReach** | Small GoalBC example with RGB, proprioception and two known instructions | Controlled reaching, process bridge and resume regression checks; [guide](docs/color-reach.md) |
 
 VLA is one model family within this training base. BC, recurrent policies,
@@ -62,7 +63,8 @@ For vision-based training, use `make setup-lerobot PYTHON=python3.12 TORCH=cpu`
 and its `.venv-lerobot/bin/robopolicy` command with an ACT/Diffusion recipe.
 [Public-data training](docs/public-data.md) and
 [pretrained adaptation/reproduction](docs/public-reproduction.md) specify the data,
-model assets, hardware and evidence limits. Do not combine the two native profiles
+model assets, hardware and evidence limits. The separate [π0.5 profile](docs/pi05-libero.md) uses Torch 2.14.1 / CUDA 13.2.
+Do not combine native profiles
 in one environment.
 
 ## One training entry point, explicit checks

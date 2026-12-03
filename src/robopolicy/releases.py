@@ -12,7 +12,7 @@ from .results import normalize_evidence
 
 SCHEMA = "robopolicy-model-release-v1"
 PRIVATE_PATH = re.compile(r"/(?:home|Users)/[^/\s]+/|[A-Za-z]:\\Users\\")
-ALLOWED_SUFFIXES = {".json", ".safetensors", ".md", ".txt", ".mp4"}
+ALLOWED_SUFFIXES = {".json", ".safetensors", ".md", ".txt", ".mp4", ".model"}
 
 
 def _portable_training_config(config):
@@ -168,9 +168,9 @@ def _prepare_robomimic(artifact, output):
 def _prepare_lerobot(artifact, output):
     root = Path(artifact).resolve()
     metadata = read_json(root / "external-checkpoint.json")
-    if metadata.get("policy_type") not in {"act", "diffusion", "smolvla"}:
+    if metadata.get("policy_type") not in {"act", "diffusion", "smolvla", "pi05"}:
         raise ValueError(
-            "The LeRobot release exporter supports ACT, Diffusion and SmolVLA; other policy families need an explicit export adapter"
+            "The LeRobot release exporter supports ACT, Diffusion, SmolVLA and PI05; other policy families need an explicit export adapter"
         )
     checkpoint = relative_file(root, metadata["checkpoint"])
     for name, expected in metadata["files"].items():
@@ -192,21 +192,60 @@ def _prepare_lerobot(artifact, output):
         from .lerobot_backend import copy_inventory, verified_model_assets
 
         asset_root = verified_model_assets(root, metadata)
-        assets = {**metadata["model_assets"], "path": "assets/vlm"}
-        copy_inventory(asset_root, output / "assets/vlm", assets["source"]["downloaded_files"])
+        asset_path = "assets/tokenizer" if metadata["policy_type"] == "pi05" else "assets/vlm"
+        assets = {**metadata["model_assets"], "path": asset_path}
+        copy_inventory(asset_root, output / asset_path, assets["source"]["downloaded_files"])
         config = read_json(output / "config.json")
-        config.update(vlm_model_name="assets/vlm", load_vlm_weights=False)
+        if metadata["policy_type"] == "pi05":
+            config["text_tokenizer_name"] = asset_path
+        else:
+            config.update(vlm_model_name=asset_path, load_vlm_weights=False)
         write_json(output / "config.json", config)
-    elif metadata["policy_type"] == "smolvla":
-        raise ValueError("SmolVLA release needs pinned tokenizer/VLM configuration assets")
+    elif metadata["policy_type"] in {"smolvla", "pi05"}:
+        raise ValueError("VLA release needs pinned tokenizer/model configuration assets")
     write_json(
         output / "training-recipe.json",
         _portable_training_config(read_json(checkpoint / "train_config.json")),
     )
     if assets:
         training = read_json(output / "training-recipe.json")
-        training["policy"]["vlm_model_name"] = "assets/vlm"
+        key = "text_tokenizer_name" if metadata["policy_type"] == "pi05" else "vlm_model_name"
+        training["policy"][key] = assets["path"]
         write_json(output / "training-recipe.json", training)
+        processor = read_json(output / "policy_preprocessor.json")
+        for step in processor["steps"]:
+            if step.get("registry_name") == "tokenizer_processor":
+                step["config"]["tokenizer_name"] = assets["path"]
+        write_json(output / "policy_preprocessor.json", processor)
+    workbench = {
+        "schema": "robopolicy-workbench-link-v1",
+        "status": "unpaired",
+        "reason": "No verified robogogogo runtime adapter for this checkpoint. Use native LeRobot tools.",
+    }
+    if metadata.get("simulation"):
+        from robogogogo_sdk.libero_profiles import MODEL_RUNTIME, PROFILE, definition
+
+        if metadata["simulation"] != {"adapter": "lerobot-libero", "profile": PROFILE}:
+            raise ValueError("Unknown native simulation binding")
+        expected = definition(metadata["dataset"], read_json(output / "config.json"))
+        if (
+            sha256(root / "environment.json") != metadata.get("environment_sha256")
+            or read_json(root / "environment.json") != expected
+        ):
+            raise ValueError("LIBERO environment binding differs from the training checkpoint")
+        shutil.copy2(root / "environment.json", output / "environment.json")
+        workbench = {
+            "schema": "robopolicy-workbench-link-v1",
+            "status": "supported",
+            "adapter": "lerobot-libero",
+            "profile": PROFILE,
+            "environment": "environment.json",
+            "environment_sha256": sha256(output / "environment.json"),
+            "minimum_robogogogo": "0.21.0",
+            "runtime_versions": MODEL_RUNTIME,
+            "task": "LIBERO",
+            "robots": ["Panda"],
+        }
     identity = metadata["files"]["model.safetensors"]
     write_json(
         output / "external-checkpoint.json",
@@ -243,11 +282,7 @@ def _prepare_lerobot(artifact, output):
             "training_device": metadata.get("training_device"),
             "recipe_sha256": metadata.get("recipe_sha256"),
         },
-        {
-            "schema": "robopolicy-workbench-link-v1",
-            "status": "unpaired",
-            "reason": "No verified robogogogo runtime adapter for this checkpoint. Use native LeRobot tools.",
-        },
+        workbench,
     )
 
 
@@ -370,15 +405,20 @@ def prepare_release(artifact, output, *, evidence, model_id, version, license):
         r"\d+\.\d+\.\d+", version
     ):
         raise ValueError("Use a model slug and a semantic release version")
-    if license != "apache-2.0":
-        raise ValueError(
-            "This first packager supports the project's Apache-2.0 weights license only"
-        )
+    if license not in {"apache-2.0", "gemma"}:
+        raise ValueError("This packager supports Apache-2.0 or retained Gemma model terms")
     output = Path(output).expanduser().absolute()
     if output.exists():
         raise ValueError("Model releases are immutable; choose a fresh output directory")
     output.parent.mkdir(parents=True, exist_ok=True)
     source = read_json(Path(artifact) / "external-checkpoint.json")
+    source_license = (source.get("pretrained_source") or {}).get("license")
+    if source.get("policy_type") == "pi05" and source_license == "gemma" and license != "gemma":
+        raise ValueError(
+            "This PI05 source declares Gemma terms; preserve them with --license gemma"
+        )
+    if license == "gemma" and (source.get("policy_type") != "pi05" or source_license != "gemma"):
+        raise ValueError("Gemma export requires a PI05 checkpoint with recorded Gemma source terms")
     with tempfile.TemporaryDirectory(prefix=".pending-", dir=output.parent) as pending:
         pending = Path(pending)
         if source["format"] == "robomimic-native":
@@ -427,7 +467,22 @@ def prepare_release(artifact, output, *, evidence, model_id, version, license):
         )
         if license_file is None:
             raise ValueError("Installed project license is missing")
-        shutil.copy2(license_file, pending / "LICENSE")
+        if license == "gemma":
+            terms = pending / "assets/tokenizer/GEMMA_TERMS.txt"
+            policy = pending / "assets/tokenizer/GEMMA_PROHIBITED_USE.txt"
+            if not terms.is_file() or not policy.is_file():
+                raise ValueError(
+                    "Gemma export requires bundled official terms and prohibited-use policy"
+                )
+            shutil.copy2(terms, pending / "LICENSE")
+            (pending / "NOTICE.txt").write_text(
+                "Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.\n"
+                "This derived PI05 checkpoint was fine-tuned by RoboPolicy. See provenance.json and training-recipe.json for modified weights, source identity and training settings.\n"
+                "Use and distribution remain subject to the restrictions in Section 3.2 of the bundled LICENSE and assets/tokenizer/GEMMA_PROHIBITED_USE.txt.\n"
+                "RoboPolicy application source is separately Apache-2.0 licensed.\n"
+            )
+        else:
+            shutil.copy2(license_file, pending / "LICENSE")
         release["files"] = {
             p.relative_to(pending).as_posix(): {"sha256": sha256(p), "bytes": p.stat().st_size}
             for p in sorted(pending.rglob("*"))
@@ -450,6 +505,43 @@ def release_workflow(release, output, *, python=None, evaluation=False):
     if Path(output).absolute().is_relative_to(folder):
         raise ValueError("Write the generated workflow outside the immutable release directory")
     evidence = read_json(folder / "results/evaluation.json")
+    if binding.get("adapter") == "lerobot-libero":
+        from robogogogo_sdk.model_releases import digest, supported_binding, workflow_graph
+
+        release = verify_release(folder)
+        descriptor = read_json(folder / "external-checkpoint.json")
+        if not supported_binding(binding, descriptor, release["files"], platform_version="0.21.0"):
+            raise ValueError("Unsupported LIBERO release binding")
+        if python is not None:
+            raise ValueError("PI05 release workflows use the managed PI05 runtime")
+        if evaluation:
+            raise ValueError(
+                "This LIBERO release has offline evidence; use a fresh RoboGoGoGo evaluation"
+            )
+        parameters = {
+            "kind": "release",
+            "source": "local",
+            "checkpoint": str(folder),
+            "revision": None,
+            "release_sha256": digest(folder / "release.json"),
+            "max_gb": max(2, sum(f["bytes"] for f in release["files"].values()) / 1e9 + 0.01),
+        }
+        graph = workflow_graph(
+            {
+                "model_id": release["model_id"],
+                "binding": binding,
+                "definition": read_json(folder / "environment.json"),
+            },
+            parameters,
+            folder / "environment.json",
+            steps=280,
+            seeds=[0],
+        )
+        if Path(output).exists():
+            raise ValueError("Choose a fresh workflow output")
+        Path(output).parent.mkdir(parents=True, exist_ok=True)
+        write_json(output, graph)
+        return graph
     seeds = evidence["protocol"]["seeds"]
     return export_native_workflow(
         folder,

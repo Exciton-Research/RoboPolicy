@@ -138,6 +138,7 @@ def test_lerobot_release_keeps_native_files_and_offline_evidence(tmp_path, polic
     checkpoint.mkdir(parents=True)
     save_file({"test.weight": torch.ones(2)}, checkpoint / "model.safetensors")
     write_json(checkpoint / "config.json", {"type": policy_type, "device": "cpu"})
+    write_json(checkpoint / "policy_preprocessor.json", {"steps": []})
     write_json(checkpoint / "train_config.json", {"steps": 2, "policy": {"type": policy_type}})
     write_json(
         root / "external-checkpoint.json",

@@ -21,6 +21,7 @@ help:
 	@echo 'make setup                  Create local .venv (Python 3.11–3.13, CPU)'
 	@echo 'make setup TORCH=cu126       Install CUDA PyTorch on Linux x86_64'
 	@echo 'make setup-lerobot TORCH=cu126  Independent upstream training environment'
+	@echo 'make setup-pi05 TORCH=cu132  Separate current PI05 CUDA training profile'
 	@echo 'make setup-robomimic TORCH=cu126  Public manipulation data/native checkpoints'
 	@echo 'make dataset-inspect dataset-download  Public SO-100 data; DATASET=...'
 	@echo 'make train-upstream          Native ACT training; UPSTREAM_RUN=... RECIPE=...'
@@ -63,3 +64,7 @@ lint:
 	$(VENV_PYTHON) -m ruff format --check src tests scripts
 build:
 	$(VENV_PYTHON) -m build
+
+.PHONY: setup-pi05
+setup-pi05:
+	$(PYTHON) scripts/setup.py --profile pi05 --torch "$(TORCH)" $(SETUP_ARGS)

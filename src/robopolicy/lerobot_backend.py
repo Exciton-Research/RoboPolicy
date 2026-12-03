@@ -196,9 +196,12 @@ def prepare_public_initialization(request, root, config):
     native.update(config["policy"])
     native.update(pretrained_path=str(initial), pretrained_revision=None)
     if asset_path is not None:
-        if native["type"] != "smolvla":
-            raise ValueError("The pinned VLM asset adapter currently supports SmolVLA")
-        native.update(vlm_model_name=str(asset_path), load_vlm_weights=False)
+        if native["type"] == "smolvla":
+            native.update(vlm_model_name=str(asset_path), load_vlm_weights=False)
+        elif native["type"] == "pi05":
+            native["text_tokenizer_name"] = str(asset_path)
+        else:
+            raise ValueError("Pinned model assets currently support SmolVLA and PI05")
         processor_path = initial / "policy_preprocessor.json"
         processor = read_json(processor_path)
         for step in processor["steps"]:
@@ -247,13 +250,26 @@ def load_lerobot_policy(artifact, *, device="cpu"):
     config.device = device
     assets = verified_model_assets(root, metadata)
     if assets is not None:
-        config.vlm_model_name = str(assets)
-        config.load_vlm_weights = False
-    policy = get_policy_class(config.type).from_pretrained(str(checkpoint), config=config).eval()
+        if config.type == "pi05":
+            config.text_tokenizer_name = str(assets)
+        else:
+            config.vlm_model_name = str(assets)
+            config.load_vlm_weights = False
+    if config.type == "pi05":
+        from .pi05 import load_pi05_checkpoint
+
+        policy = load_pi05_checkpoint(get_policy_class(config.type), config, checkpoint, device)
+    else:
+        policy = (
+            get_policy_class(config.type).from_pretrained(str(checkpoint), config=config).eval()
+        )
     preprocess, postprocess = make_pre_post_processors(
         config,
         pretrained_path=str(checkpoint),
-        preprocessor_overrides={"device_processor": {"device": device}},
+        preprocessor_overrides={
+            "device_processor": {"device": device},
+            **({"tokenizer_processor": {"tokenizer_name": str(assets)}} if assets else {}),
+        },
     )
     return policy, preprocess, postprocess
 
@@ -304,6 +320,14 @@ def run(request):
     recipe = request["recipe"]
     if version != recipe["backend_version"]:
         raise ValueError(f"Recipe requires LeRobot {recipe['backend_version']}, found {version}")
+    if recipe["config"]["policy"]["type"] == "pi05":
+        from robogogogo_sdk.libero_profiles import MODEL_RUNTIME
+
+        for name, expected in MODEL_RUNTIME.items():
+            if importlib.metadata.version(name).split("+")[0] != expected:
+                raise ValueError(
+                    f"PI05 requires {name}=={expected}; use the separate setup-pi05 profile"
+                )
     root = Path(request["output"])
     config = copy.deepcopy(recipe["config"])
     asset_metadata = prepare_public_initialization(request, root, config)
@@ -335,8 +359,12 @@ def run(request):
         selected=recipe.get("episodes"),
         fraction=config["dataset"]["eval_split"],
     )
-    if config["policy"]["type"] == "smolvla":
-        split["normalization"] = SMOLVLA_NORMALIZATION
+    if config["policy"]["type"] in {"smolvla", "pi05"}:
+        split["normalization"] = (
+            SMOLVLA_NORMALIZATION
+            if config["policy"]["type"] == "smolvla"
+            else "Numeric state/action statistics fitted on training episodes only; RGB identity normalization. Native PI05 resizing and state-token prompts apply; published normalization modes are preserved."
+        )
         write_json(root / "split.json", split)
     config["dataset"].update(
         repo_id=request["source"]["repo_id"],
@@ -365,7 +393,9 @@ def run(request):
         [
             sys.executable,
             "-m",
-            "lerobot.scripts.lerobot_train",
+            "robopolicy.pi05"
+            if config["policy"]["type"] == "pi05"
+            else "lerobot.scripts.lerobot_train",
             "--config_path",
             str(root / "upstream-config.json"),
             *(
@@ -439,6 +469,18 @@ def run(request):
         },
         "compatibility": "Native dataset features preserved; simulator/controller semantics require an explicit verified adapter.",
     }
+    if recipe.get("simulation"):
+        from robogogogo_sdk.libero_profiles import PROFILE, definition
+
+        if recipe["simulation"] != {"adapter": "lerobot-libero", "profile": PROFILE}:
+            raise ValueError("Unknown native simulator binding in the training recipe")
+        binding = definition(request["source"], read_json(checkpoint / "config.json"))
+        write_json(root / "environment.json", binding)
+        metadata.update(
+            environment="environment.json",
+            environment_sha256=sha256(root / "environment.json"),
+            simulation=recipe["simulation"],
+        )
     write_json(root / "external-checkpoint.json", metadata)
     offline_evidence = write_offline_evidence(
         root, metadata, steps=config["steps"], validation=validation

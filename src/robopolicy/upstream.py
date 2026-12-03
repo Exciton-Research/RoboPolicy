@@ -128,7 +128,26 @@ def verify_training_request(request):
         or digest != request["source_manifest_sha256"]
     ):
         raise ValueError("Dataset source changed since the training request was created")
+    initialization = {}
+    for name, assets_only in (("pretrained", False), ("model_assets", True)):
+        reference = request.get(name)
+        if reference:
+            _, actual, manifest_hash = verified_pretrained(
+                reference["path"], assets_only=assets_only, expected=recipe.get(name)
+            )
+            if (
+                actual != reference["source"]
+                or manifest_hash != reference["source_manifest_sha256"]
+            ):
+                raise ValueError("Pretrained model or assets changed since the training request")
+            initialization[name + "_manifest_sha256"] = manifest_hash
+    if request.get("initialization"):
+        from .finetune import parent_release
+
+        parent_release(request)
+        initialization["parent_release_sha256"] = request["initialization"]["release_sha256"]
     return {
+        **initialization,
         "recipe_sha256": request["recipe_sha256"],
         "source_manifest_sha256": digest,
         "verified_dataset_files": len(source["downloaded_files"]),

@@ -10,10 +10,10 @@ from pathlib import Path
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--torch", choices=["cpu", "cu126"], default="cpu")
+    parser.add_argument("--torch", choices=["cpu", "cu126", "cu132"], default="cpu")
     parser.add_argument("--sim-source", type=Path, help="Use a local robogogogo checkout")
     parser.add_argument("--dev", action="store_true")
-    parser.add_argument("--profile", choices=["sim", "lerobot", "robomimic"], default="sim")
+    parser.add_argument("--profile", choices=["sim", "lerobot", "robomimic", "pi05"], default="sim")
     parser.add_argument("--vla", action="store_true", help="Add SmolVLA to the LeRobot profile")
     parser.add_argument(
         "--benchmarks", action="store_true", help="Add public simulator benchmarks to LeRobot"
@@ -22,15 +22,21 @@ def main():
         "--libero", action="store_true", help="Add pinned LIBERO evaluation to LeRobot"
     )
     args = parser.parse_args()
+    if args.profile == "pi05" and args.torch not in {"cpu", "cu132"}:
+        parser.error("The PI05 profile uses --torch cpu or cu132")
+    if args.profile != "pi05" and args.torch == "cu132":
+        parser.error("CUDA 13.2 is qualified only for the PI05 profile")
     if args.libero and sys.platform != "linux":
         parser.error("The LIBERO EGL adapter currently requires Linux")
     if (args.vla or args.benchmarks or args.libero) and args.profile != "lerobot":
         parser.error("--vla, --benchmarks and --libero require --profile lerobot")
     if not (3, 11) <= sys.version_info[:2] < (3, 14):
         parser.error("Use Python 3.11, 3.12 or 3.13")
-    if args.profile == "lerobot" and sys.version_info[:2] < (3, 12):
+    if args.profile in {"lerobot", "pi05"} and sys.version_info[:2] < (3, 12):
         parser.error("LeRobot 0.7 requires Python 3.12 or 3.13")
-    if args.torch == "cu126" and (sys.platform != "linux" or platform.machine() != "x86_64"):
+    if args.torch in {"cu126", "cu132"} and (
+        sys.platform != "linux" or platform.machine() != "x86_64"
+    ):
         parser.error("This CUDA installer supports Linux x86_64; use CPU on other platforms")
     root = Path(__file__).resolve().parents[1]
     if args.profile != "sim" and args.sim_source:
@@ -60,10 +66,12 @@ def main():
     torch_args = []
     if sys.platform != "darwin":
         torch_args = ["--index-url", f"https://download.pytorch.org/whl/{args.torch}"]
-    torch_version = "2.7.1" if sys.platform == "darwin" else f"2.7.1+{args.torch}"
+    base_torch = "2.14.1" if args.profile == "pi05" else "2.7.1"
+    torch_version = base_torch if sys.platform == "darwin" else f"{base_torch}+{args.torch}"
     packages = [f"torch=={torch_version}"]
-    if args.profile in ("lerobot", "robomimic"):
-        vision_version = "0.22.1" if sys.platform == "darwin" else f"0.22.1+{args.torch}"
+    if args.profile in ("lerobot", "robomimic", "pi05"):
+        base_vision = "0.29.1" if args.profile == "pi05" else "0.22.1"
+        vision_version = base_vision if sys.platform == "darwin" else f"{base_vision}+{args.torch}"
         packages.append(f"torchvision=={vision_version}")
     run(python, "-m", "pip", "install", *packages, *torch_args)
     package = str(root) + ("[dev]" if args.dev else "")
@@ -71,6 +79,8 @@ def main():
         extras = ["hub", "lerobot"]
         extras += [name for name in ("vla", "benchmarks", "libero", "dev") if getattr(args, name)]
         package = str(root) + "[" + ",".join(extras) + "]"
+    elif args.profile == "pi05":
+        package = str(root) + ("[hub,pi05,dev]" if args.dev else "[hub,pi05,packages]")
     elif args.profile == "robomimic":
         run(python, "-m", "pip", "install", "cmake>=3.22,<4")
         package = str(root) + ("[hub,robomimic,dev]" if args.dev else "[hub,robomimic]")

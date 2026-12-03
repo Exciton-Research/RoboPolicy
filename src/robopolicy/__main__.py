@@ -48,6 +48,11 @@ def main(argv=None):
     p.add_argument("--dry-run", action="store_true")
     p = sub.add_parser("model", help="Inspect/download pinned public native weights and assets")
     models = p.add_subparsers(dest="operation", required=True)
+    m = models.add_parser(
+        "pi05-tokenizer",
+        help="Download pinned public OpenPI tokenizer and build portable native assets",
+    )
+    m.add_argument("--output", required=True)
     for operation in ("inspect", "download"):
         m = models.add_parser(operation)
         m.add_argument("--repo-id", required=True)
@@ -236,14 +241,15 @@ def main(argv=None):
             from .pretrained import download_pretrained, inspect_pretrained
 
             operation = args.pop("operation")
-            print(
-                json.dumps(
-                    {"inspect": inspect_pretrained, "download": download_pretrained}[operation](
-                        **args
-                    ),
-                    indent=2,
-                )
-            )
+            if operation == "pi05-tokenizer":
+                from .pi05_tokenizer import download_tokenizer
+
+                result = download_tokenizer(**args)
+            else:
+                result = {"inspect": inspect_pretrained, "download": download_pretrained}[
+                    operation
+                ](**args)
+            print(json.dumps(result, indent=2))
         elif command == "policies":
             from .training import policy_catalog
 
