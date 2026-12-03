@@ -9,11 +9,11 @@ unsupervised learning or demonstrated general robot intelligence.
 
 ## Start
 
-The browser entry is **RoboGoGoGo → Train**. Select
-TD-MPC2 for latent dynamics learning/planning, or SAC for direct policy learning.
+The browser entry is **RoboGoGoGo → Train**. Choose a task and practice budget, then open Advanced settings to select
+TD-MPC2 for latent dynamics learning/planning or SAC for policy learning.
 PickPlace tasks offer contact/velocity/grasp inputs and mass/friction variation.
-Completed runs export their exact model automatically. **Run learned policy**
-records it; **Evaluate physical changes** compares nominal, heavy and slippery
+Completed runs export their exact model automatically. **Watch this policy**
+records it; **Test physical changes** compares nominal, heavy and slippery
 conditions with independent native outcomes.
 
 For the command line, use the separate Linux/Python 3.12 CPU profile:

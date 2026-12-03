@@ -8,17 +8,18 @@ unsupervised learning. RSI and automatic cross-robot transfer remain research wo
 
 ## Start in the browser
 
-Run RoboGoGoGo and open **Train**. Choose the robot
-and task, interaction budget, parallel workers and evaluation episodes, then
-start. **Simulators → Train through interaction** preselects a scene. Kinova3
-sorting uses the full native PickPlace task with milk, bread, cereal and can.
+Run RoboGoGoGo and open **Train**. Choose a robot task, choose a setup check
+or a learning budget, then review and start the experiment. The page shows the
+scene, native goal, starting policy and expected outputs. Algorithm, worker,
+random-seed and physics controls are under **Advanced settings**.
 
-The workbench installs a separate CPU online runtime when first used. It shows
-setup logs, interaction progress, critic loss and independent native success.
-Stop saves the last complete checkpoint. Resume creates a new run with a larger
-**total interaction target**. Completed runs offer **Open in workbench** and
-**Run simulation** using the exact exported actor. A completed training process
-can still produce a failed task policy.
+A setup check verifies installation, learning and saving; it does not establish
+useful task competence. Learning experiments need adequate budgets and evaluation.
+The dedicated experiment view compares actual saved before/after task results,
+shows progress and saved checkpoints, and offers **Watch this policy** when its
+release is ready. **Continue from checkpoint** asks for *additional* practice
+and starts a new experiment. The CLI `--steps` option below remains a *total*
+interaction target. A completed process can still produce a failed task policy.
 
 ## CLI setup and training
 
