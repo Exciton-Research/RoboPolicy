@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "project": "RoboPolicy",
+  "repository": "https://github.com/RoboGoGoGo/RoboPolicy",
+  "pages": [
+    {
+      "source": "docs/training-base.md",
+      "slug": "robopolicy/training-base",
+      "title": "Choose a learning method",
+      "description": "Compare imitation, offline reinforcement learning and interaction-learning paths.",
+      "group": "robopolicy"
+    },
+    {
+      "source": "docs/online-learning.md",
+      "slug": "robopolicy/online-learning",
+      "title": "Online reinforcement learning",
+      "description": "Train SAC/HER with native simulator rewards and resumable state.",
+      "group": "robopolicy"
+    },
+    {
+      "source": "docs/physics-learning.md",
+      "slug": "robopolicy/physics-learning",
+      "title": "World-model learning",
+      "description": "Train TD-MPC2 through physical interaction and retain independent evaluation.",
+      "group": "robopolicy"
+    },
+    {
+      "source": "docs/public-data.md",
+      "slug": "robopolicy/public-data",
+      "title": "Find and load datasets",
+      "description": "Inspect and download public data without installing the simulation application.",
+      "group": "robopolicy"
+    },
+    {
+      "source": "docs/finetuning.md",
+      "slug": "robopolicy/finetuning",
+      "title": "Fine-tune a model",
+      "description": "Adapt a downloaded native checkpoint with explicit data and runtime requirements.",
+      "group": "robopolicy"
+    },
+    {
+      "source": "docs/context-adaptation.md",
+      "slug": "robopolicy/context-adaptation",
+      "title": "Understand adaptation",
+      "description": "Distinguish context use, parameter updates and acquisition of a new skill.",
+      "group": "robopolicy"
+    },
+    {
+      "source": "docs/reference-experiment.md",
+      "slug": "robopolicy/reference-experiment",
+      "title": "Run the Lift reference",
+      "description": "Follow the state-based imitation-learning-to-simulation reference experiment.",
+      "group": "robopolicy"
+    },
+    {
+      "source": "docs/robomimic.md",
+      "slug": "robopolicy/robomimic",
+      "title": "Use robomimic",
+      "description": "Train and export native robomimic manipulation checkpoints.",
+      "group": "robopolicy"
+    },
+    {
+      "source": "docs/libero.md",
+      "slug": "robopolicy/libero",
+      "title": "Train and evaluate on LIBERO",
+      "description": "Use language-conditioned demonstrations and native simulator evaluation.",
+      "group": "robopolicy"
+    },
+    {
+      "source": "docs/pi05-libero.md",
+      "slug": "robopolicy/pi05-libero",
+      "title": "Adapt π0.5 on LIBERO",
+      "description": "Fine-tune the public action expert and test the resulting bound release.",
+      "group": "robopolicy"
+    },
+    {
+      "source": "docs/data-formats.md",
+      "slug": "robopolicy/data-formats",
+      "title": "Export learning artifacts",
+      "description": "Understand datasets, training state, inference releases and result records.",
+      "group": "robopolicy"
+    },
+    {
+      "source": "docs/publishing.md",
+      "slug": "robopolicy/publishing",
+      "title": "Publish model releases",
+      "description": "Organize immutable weights, model cards and checkpoint-bound evidence.",
+      "group": "robopolicy"
+    }
+  ]
+}
