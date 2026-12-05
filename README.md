@@ -172,3 +172,9 @@ and leave the source dataset unchanged. All validation runs locally.
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and
 [Apache-2.0](LICENSE). External code, datasets and model weights retain their own
 terms. Declare a weights license you can grant when preparing a release.
+
+Generated native RoboScenario data now has a shared SDK contract, complete local
+inspection, a generic GoalBC baseline recipe, native held-out evaluation and
+RoboGoGoGo workflow export. See [generated experience](docs/generated-experience.md)
+for the full path and its limits, including the initial unsuccessful learned
+PickCube pilot.

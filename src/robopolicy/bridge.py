@@ -49,12 +49,21 @@ def serve(checkpoint, *, device="cpu"):
         print(json.dumps(response, allow_nan=False), flush=True)
 
 
-def export_workflow(checkpoint, output, *, color="red", python=None):
-    from .benchmark import GOALS, task_config
+def export_workflow(
+    checkpoint, output, *, color="red", python=None, dataset=None, instruction=None, max_steps=400
+):
+    from .benchmark import task_config
 
     checkpoint = Path(checkpoint).expanduser().resolve()
     policy = Policy(checkpoint)
-    config = task_config(color, size=policy.config["model"]["image_shape"][1])
+    if dataset is not None:
+        from .native_evaluate import dataset_binding
+
+        config = dataset_binding(dataset, policy, instruction=instruction, max_steps=max_steps)
+    else:
+        config = task_config(
+            color, size=policy.config["model"]["image_shape"][1], max_steps=max_steps
+        )
 
     def node(identity, node_type, x, y, **parameters):
         return {
@@ -75,10 +84,10 @@ def export_workflow(checkpoint, output, *, color="red", python=None):
 
     graph = {
         "schema": "robogogogo-workflow-v1",
-        "name": "robopolicy GoalBC · paired color reach",
+        "name": f"RoboPolicy GoalBC · {config.task}"[:120],
         "nodes": [
             node("task", "task", 20, 20, config=config.to_dict()),
-            node("goal", "goal", 20, 280, text=GOALS[color]),
+            node("goal", "goal", 20, 280, text=config.instruction),
             node(
                 "policy",
                 "policy",
@@ -97,7 +106,7 @@ def export_workflow(checkpoint, output, *, color="red", python=None):
                 ],
                 timeout=60,
             ),
-            node("simulate", "rollout", 680, 100, steps=400, seeds=[200000]),
+            node("simulate", "rollout", 680, 100, steps=max_steps, seeds=[200000]),
             node("inspect", "report", 1000, 100),
         ],
         "edges": [
@@ -111,5 +120,6 @@ def export_workflow(checkpoint, output, *, color="red", python=None):
 
     graph = json.loads(json.dumps(graph))
     validate_graph(graph)
-    Path(output).write_text(json.dumps(graph, indent=2) + "\n")
+    with Path(output).open("x") as stream:
+        stream.write(json.dumps(graph, indent=2) + "\n")
     return graph

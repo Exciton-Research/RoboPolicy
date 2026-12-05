@@ -167,6 +167,11 @@ def main(argv=None):
         "dataset", help="Inspect/download public LeRobot datasets; no simulator required"
     )
     ds = p.add_subparsers(dest="operation", required=True)
+    d = ds.add_parser(
+        "inspect-local",
+        help="Verify generated native episodes, outcomes, splits and training inputs",
+    )
+    d.add_argument("directory")
     d = ds.add_parser("download-file", help="Download a public native robomimic HDF5 dataset")
     d.add_argument("--repo-id", required=True)
     d.add_argument("--filename", required=True)
@@ -227,6 +232,16 @@ def main(argv=None):
         default=["goal", "fixed-red", "swapped"],
     )
     p.add_argument("--allow-seen-seeds", action="store_true")
+    p = sub.add_parser("evaluate-native", help="Evaluate GoalBC on its exact generated native task")
+    p.add_argument("--checkpoint", required=True)
+    p.add_argument("--dataset", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--layouts", type=int, default=3)
+    p.add_argument("--seed-start", type=int, default=200000)
+    p.add_argument("--max-steps", type=int, default=400)
+    p.add_argument("--instruction")
+    p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    p.add_argument("--allow-seen-seeds", action="store_true")
     p = sub.add_parser("serve")
     p.add_argument("--checkpoint", required=True)
     p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
@@ -234,6 +249,11 @@ def main(argv=None):
     p.add_argument("--checkpoint", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--color", choices=["red", "blue"], default="red")
+    p.add_argument(
+        "--dataset", help="Exact generated dataset; binds its native task instead of ColorReach"
+    )
+    p.add_argument("--instruction")
+    p.add_argument("--max-steps", type=int, default=400)
     p.add_argument("--python")
     args = vars(parser.parse_args(argv))
     command = args.pop("command")
@@ -326,11 +346,16 @@ def main(argv=None):
             from .hub import download_dataset, download_file, inspect_dataset
 
             operation = args.pop("operation")
-            function = {
-                "inspect": inspect_dataset,
-                "download": download_dataset,
-                "download-file": download_file,
-            }[operation]
+            if operation == "inspect-local":
+                from robogogogo.workbench.datasets import inspect_dataset as inspect_local
+
+                function = inspect_local
+            else:
+                function = {
+                    "inspect": inspect_dataset,
+                    "download": download_dataset,
+                    "download-file": download_file,
+                }[operation]
             result = function(**args)
             print(json.dumps(result, indent=2))
         elif command == "doctor":
@@ -368,6 +393,13 @@ def main(argv=None):
             from .training import train_policy
 
             print(json.dumps(train_policy(**args), indent=2, default=str))
+        elif command == "evaluate-native":
+            from .native_evaluate import evaluate_native
+
+            result = evaluate_native(**args)
+            print(json.dumps(result, indent=2))
+            if result["errors"]:
+                return 1
         elif command == "evaluate":
             from .evaluate import evaluate
 

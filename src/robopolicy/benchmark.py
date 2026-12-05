@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .artifacts import canonical_contract, contract_hash, read_json, sha256, write_json
+from .artifacts import canonical_contract, contract_hash, sha256, write_json
 
 GOALS = {color: f"Reach above the {color} cube." for color in ("red", "blue")}
 TASK = "robogogogo.environments.color_reach:RoboGoGoGoColorReach-v0"
@@ -169,15 +169,6 @@ def collect(output, *, train_layouts=256, validation_layouts=32, size=64, max_st
 def dataset_manifest(path):
     path = Path(path)
     path = path / "dataset.json" if path.is_dir() else path
-    value = read_json(path)
-    if value.get("schema") != "robopolicy-dataset-v1" or value.get("complete") is not True:
-        raise ValueError("Dataset is incomplete or has an unsupported schema")
-    if contract_hash(value["contract"]) != value["contract_sha256"]:
-        raise ValueError("Dataset contract fingerprint changed")
-    sets = {
-        split: {row["layout_seed"] for row in value["episodes"] if row["split"] == split}
-        for split in ("train", "validation")
-    }
-    if not all(sets.values()) or sets["train"] & sets["validation"]:
-        raise ValueError("Train/validation layout seeds must be nonempty and disjoint")
-    return path, value
+    from robogogogo_sdk.datasets import read_dataset_manifest
+
+    return path, read_dataset_manifest(path)

@@ -19,7 +19,7 @@ def train_policy(
     **options,
 ):
     """Keep the reference example compatible while routing native recipe training."""
-    if recipe not in {None, "goalbc-color-reach"}:
+    if recipe not in {None, "goalbc-color-reach", "goalbc-native"}:
         from .upstream import train_upstream
 
         for key in ("learning_rate", "checkpoint_every", "resume"):
@@ -177,11 +177,12 @@ def policy_catalog():
         ],
         "reference_example": {
             "id": "goalbc-color-reach",
+            "generated_dataset_recipe": "goalbc-native",
             "family": "bounded-language-bc",
             "learning_method": "imitation",
             "language_conditioned": True,
             "observation_modalities": ["state", "rgb", "instruction-tokens"],
-            "scope": "Two known color-reaching instructions; not a pretrained general VLA.",
+            "scope": "Closed-instruction RGB/state baseline with native generated-dataset training/evaluation. Useful held-out manipulation performance remains unestablished; not a pretrained general VLA.",
         },
         "future_integrations": [
             {

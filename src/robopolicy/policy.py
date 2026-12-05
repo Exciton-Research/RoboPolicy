@@ -35,7 +35,7 @@ class Policy:
         self.metadata = {
             "family": "robopolicy GoalBC",
             "uses_instruction": True,
-            "uses_privileged_state": False,
+            "uses_privileged_state": self.config.get("uses_privileged_state", False),
             "language_scope": "Closed set of normalized training instructions; other text is rejected explicitly",
             "supported_instructions": self.processor["supported_instructions"],
             "dataset_sha256": self.config["dataset_sha256"],

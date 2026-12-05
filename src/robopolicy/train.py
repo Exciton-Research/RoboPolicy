@@ -151,6 +151,11 @@ def train(
     device = choose_device(device)
     manifest_path, manifest = dataset_manifest(dataset)
     print("[train] Verifying episode hashes and reading training frames", flush=True)
+    from robogogogo.workbench.datasets import inspect_dataset
+
+    inspection = inspect_dataset(dataset)
+    if not inspection["goalbc_ready"]:
+        raise ValueError(inspection["training_note"])
     frames, processor, _ = load_frames(dataset, split="train")
     validation, _, _ = load_frames(dataset, split="validation", processor=processor)
     shape = list(frames["rgb"].shape[1:])
@@ -176,7 +181,8 @@ def train(
         "validation_layout_seeds": sorted(
             {r["layout_seed"] for r in manifest["episodes"] if r["split"] == "validation"}
         ),
-        "observation_scope": "RGB camera, robot proprioception and instruction tokens. No object poses or evaluator flags.",
+        "uses_privileged_state": inspection["state_uses_privileged_inputs"],
+        "observation_scope": "Selected RGB camera, declared state vector and instruction tokens. State semantics are recorded in the dataset contract; no additional simulator info is passed to the learner.",
         "torch": str(torch.__version__),
         "numpy": np.__version__,
     }

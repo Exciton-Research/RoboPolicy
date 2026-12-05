@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 
+from robogogogo_sdk.datasets import canonical_contract, contract_hash  # noqa: F401
+
 
 def sha256(path):
     with Path(path).open("rb") as stream:
@@ -33,35 +35,6 @@ def relative_file(root, name):
     if not path.is_relative_to(Path(root).resolve()):
         raise ValueError("Artifact path escapes its root")
     return path
-
-
-def canonical_contract(spec):
-    """Goal and budget may vary within the declared finite ColorReach task family."""
-    config = spec["config"]
-    kwargs = dict(config.get("kwargs", {}))
-    kwargs.pop("max_steps", None)
-    if config["task"] == "robogogogo.environments.color_reach:RoboGoGoGoColorReach-v0":
-        kwargs.pop("target_color", None)
-    return {
-        "backend": config["backend"],
-        "task": config["task"],
-        "robots": config["robots"],
-        "control_hz": config["control_hz"],
-        "kwargs": kwargs,
-        "state_names": spec["state_names"],
-        "action_names": spec["action_names"],
-        "action_low": spec["action_low"],
-        "action_high": spec["action_high"],
-        "action_semantics": spec["action_semantics"],
-        "camera_shapes": spec["camera_shapes"],
-        "model_sha256": spec.get("task_metadata", {}).get("model_sha256"),
-    }
-
-
-def contract_hash(contract):
-    return hashlib.sha256(
-        json.dumps(contract, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
 
 
 def verify_artifact(folder):

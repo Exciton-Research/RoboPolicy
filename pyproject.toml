@@ -10,20 +10,21 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
-dependencies = ["numpy>=1.26,<3", "pillow>=10,<14", "torch>=2.7,<2.16", "safetensors>=0.5,<1"]
+dependencies = ["numpy>=1.26,<3", "pillow>=10,<14", "torch>=2.7,<2.16", "safetensors>=0.5,<1", "robogogogo-sdk @ git+https://github.com/RoboGoGoGo/RoboGoGoGo.git@3dea9b526c8826ae0d0d4c7c805bea395e2e1904#subdirectory=packages/robogogogo-sdk"]
 
 [project.optional-dependencies]
 model-based = ["robopolicy[online]", "tensordict==0.8.3"]
-online = ["torch==2.13.0", "stable-baselines3==2.9.2", "gymnasium==1.4.0", "numpy==1.26.4", "robogogogo-sdk @ git+https://github.com/RoboGoGoGo/RoboGoGoGo.git@87ce7071a541cd71d5be8be343f29d6b2900d6f2#subdirectory=packages/robogogogo-sdk"]
+online = ["torch==2.13.0", "stable-baselines3==2.9.2", "gymnasium==1.4.0", "numpy==1.26.4", "robogogogo-sdk @ git+https://github.com/RoboGoGoGo/RoboGoGoGo.git@3dea9b526c8826ae0d0d4c7c805bea395e2e1904#subdirectory=packages/robogogogo-sdk"]
 hub = ["huggingface-hub>=0.23.4,<3"]
-packages = ["robogogogo-sdk @ git+https://github.com/RoboGoGoGo/RoboGoGoGo.git@87ce7071a541cd71d5be8be343f29d6b2900d6f2#subdirectory=packages/robogogogo-sdk"]
+packages = ["robogogogo-sdk @ git+https://github.com/RoboGoGoGo/RoboGoGoGo.git@3dea9b526c8826ae0d0d4c7c805bea395e2e1904#subdirectory=packages/robogogogo-sdk"]
 lerobot = ["torch>=2.7,<2.8", "lerobot[training,diffusion]==0.7.0", "torchvision==0.22.1", "torchcodec==0.5.0; sys_platform == 'linux' and platform_machine == 'x86_64'"]
 pi05 = ["lerobot[training,pi]==0.7.0", "torch==2.14.1", "torchvision==0.29.1", "torchcodec==0.17.0; sys_platform == 'linux' and platform_machine == 'x86_64'", "transformers==5.22.2", "protobuf>=6,<8", "setuptools>=84.1.0"]
 vla = ["robopolicy[lerobot]", "lerobot[smolvla]==0.7.0"]
 libero = ["robopolicy[vla]", "lerobot[libero]==0.7.0", "hf-libero==0.1.5", "mujoco==3.8.1"]
 benchmarks = ["robopolicy[lerobot]", "lerobot[evaluation,pusht]==0.7.0"]
 robomimic = ["robomimic @ git+https://github.com/ARISE-Initiative/robomimic.git@ae5799f0fae05c4559ee1f9645b0f77eb5251929", "robosuite==1.5.1", "mujoco==3.3.7", "gymnasium>=1.1,<2", "torchvision==0.22.1", "cmake>=3.22,<4", "setuptools>=77,<81"]
-sim = ["robogogogo @ git+https://github.com/RoboGoGoGo/RoboGoGoGo.git@v0.18.0", "mujoco==3.3.7", "gymnasium>=1.1,<2"]
+maniskill = ["robopolicy[sim]", "mani-skill==3.0.1", "torch==2.7.1", "numpy==1.26.4", "scipy==1.16.3"]
+sim = ["robogogogo @ git+https://github.com/RoboGoGoGo/RoboGoGoGo.git@74ff0f5c804015eb69900d2507adcf801f1c4db3", "mujoco==3.3.7", "gymnasium>=1.1,<2"]
 dev = ["pytest>=8,<10", "ruff>=0.11,<1", "build>=1.2,<2", "robopolicy[packages]"]
 
 [project.scripts]
