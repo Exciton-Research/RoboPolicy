@@ -5,6 +5,12 @@ native execution, recording and inspection. RoboPolicy owns learning and exact
 checkpoint evaluation. The SDK supplies the shared dataset contract; no copied
 simulator or generator implementation is needed in the learner.
 
+Component-generated datasets retain a portable resolution lock in their source
+provenance: exact task/program, robot, environment, sensor rig, assets and provider
+source identities. RoboPolicy checks the source-file hash and lock integrity when
+loading the dataset. Data inspection and training do not import the original
+authoring provider; native evaluation still needs its environment plugin.
+
 ## Inspect, train, evaluate, execute
 
 From the RoboPolicy checkout, install the simulation extra for native dataset

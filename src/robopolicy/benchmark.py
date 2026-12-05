@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .artifacts import canonical_contract, contract_hash, sha256, write_json
+from .artifacts import canonical_contract, contract_hash, read_json, sha256, write_json
 
 GOALS = {color: f"Reach above the {color} cube." for color in ("red", "blue")}
 TASK = "robogogogo.environments.color_reach:RoboGoGoGoColorReach-v0"
@@ -171,4 +171,18 @@ def dataset_manifest(path):
     path = path / "dataset.json" if path.is_dir() else path
     from robogogogo_sdk.datasets import read_dataset_manifest
 
-    return path, read_dataset_manifest(path)
+    manifest = read_dataset_manifest(path)
+    if manifest.get("source_provenance_sha256"):
+        from robogogogo_sdk.datasets import relative_dataset_file
+        from robogogogo_sdk.scenarios import validate_resolution_lock
+
+        source = relative_dataset_file(path.parent, "scenario.json")
+        if (
+            source.stat().st_size > 8_000_000
+            or sha256(source) != manifest["source_provenance_sha256"]
+        ):
+            raise ValueError("Scenario provenance changed since export")
+        provenance = read_json(source)
+        if provenance.get("resolution") is not None:
+            validate_resolution_lock(provenance["resolution"])
+    return path, manifest
