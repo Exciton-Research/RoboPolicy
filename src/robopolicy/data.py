@@ -48,7 +48,7 @@ def load_frames(path, *, split, processor=None):
             "schema": "robopolicy-processor-v1",
             "supported_instructions": instructions,
             "vocabulary": vocabulary(instructions),
-            "max_tokens": 16,
+            "max_tokens": max(16, max(len(text.split()) for text in instructions)),
             "camera": manifest["camera"],
             "image_scale": 255.0,
         }

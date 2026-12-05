@@ -81,3 +81,13 @@ MSE from about 0.321 to 0.024, but achieved **0/2 fresh native successes** at
 RoboGoGoGo's model-process boundary on seed 200002 without runtime errors and
 also failed the task. Neither teacher success nor lower MSE establishes learned
 competence. Data coverage, training budget and model/recipe selection remain open.
+
+### Composed task instructions
+
+RoboScenario's task composer exports ordered reach/pick/place/push instructions
+through the same native dataset format. New GoalBC processors choose a token
+budget large enough for the dataset's full training instructions (at least 16);
+existing saved processors retain their explicit limits and still reject longer
+inputs. This avoids truncating a multi-step task while preserving checkpoint
+compatibility. GoalBC remains a small closed-set baseline with mean-pooled text;
+loading a longer instruction does not establish sequence understanding or memory.
